@@ -1,0 +1,2852 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="TubeMind AI — Accessible, secure, AI-powered YouTube Study Assistant for structured notes, key takeaways, flashcards, quizzes, and contextual Q&A." />
+    <title>TubeMind AI — YouTube Study Assistant</title>
+
+    <!-- Typography -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Plus Jakarta Sans', 'Inter', 'system-ui', '-apple-system', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+                    },
+                    colors: {
+                        surface: {
+                            950: '#0E0F12',
+                            900: '#15171C',
+                            850: '#1C1F26',
+                            800: '#242832',
+                            700: '#303644',
+                        }
+                    },
+                    borderRadius: {
+                        'figma-sm': '10px',
+                        'figma-md': '14px',
+                        'figma-lg': '20px',
+                        'figma-xl': '24px',
+                    }
+                }
+            }
+        };
+    </script>
+
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <style>
+        :root {
+            --focus-ring: #6366F1;
+            --canvas-bg: #0E0F12;
+            --frame-bg: #15171C;
+            --elevated-bg: #1C1F26;
+            --border-hairline: rgba(255, 255, 255, 0.085);
+            --border-strong: rgba(255, 255, 255, 0.15);
+            --accent-indigo: #6366F1;
+            --accent-emerald: #10B981;
+            --accent-amber: #F59E0B;
+        }
+
+        body {
+            background-color: var(--canvas-bg);
+            color: #F3F4F6;
+            font-family: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif;
+            overflow-x: hidden;
+        }
+
+        /* High-contrast accessible focus indicators (WCAG 2.1 AA) */
+        :focus-visible {
+            outline: 2px solid var(--focus-ring);
+            outline-offset: 2px;
+        }
+
+        /* Respect user motion preferences */
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                animation-duration: 0.01ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: 0.01ms !important;
+                scroll-behavior: auto !important;
+            }
+            .transform-style-3d {
+                transition: none !important;
+            }
+        }
+
+        /* Figma-crafted surface frames & tactile elevation */
+        .figma-frame {
+            background: var(--frame-bg);
+            border: 1px solid var(--border-hairline);
+            box-shadow: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 12px 32px -12px rgba(0, 0, 0, 0.65);
+        }
+
+        .figma-card {
+            background: linear-gradient(180deg, #1A1D24 0%, #14161B 100%);
+            border: 1px solid var(--border-hairline);
+            box-shadow: 0 1px 0 rgba(255, 255, 255, 0.05) inset, 0 20px 44px -18px rgba(0, 0, 0, 0.72);
+        }
+
+        .figma-inset {
+            background: var(--elevated-bg);
+            border: 1px solid var(--border-hairline);
+            box-shadow: 0 1px 0 rgba(255, 255, 255, 0.03) inset;
+        }
+
+        .tactile-press {
+            transition: transform 140ms cubic-bezier(0.2, 0.8, 0.2, 1), background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
+        }
+        .tactile-press:active:not(:disabled) {
+            transform: scale(0.985);
+        }
+
+        /* Optional Figma Auto-Layout 8px/24px Grid Overlay */
+        body.show-design-grid .figma-grid-overlay {
+            opacity: 1;
+        }
+        .figma-grid-overlay {
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 220ms ease;
+            background-image:
+                linear-gradient(to right, rgba(99, 102, 241, 0.09) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(99, 102, 241, 0.09) 1px, transparent 1px),
+                linear-gradient(to right, rgba(99, 102, 241, 0.04) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(99, 102, 241, 0.04) 1px, transparent 1px);
+            background-size: 96px 96px, 96px 96px, 8px 8px, 8px 8px;
+        }
+
+        /* 3D Flashcard Flip */
+        .perspective-1000 {
+            perspective: 1100px;
+        }
+        .transform-style-3d {
+            transform-style: preserve-3d;
+            transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .backface-hidden {
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
+        }
+        .rotate-y-180 {
+            transform: rotateY(180deg);
+        }
+
+        /* Structured Notes Typography */
+        .study-prose h2 {
+            color: #FFFFFF;
+            font-size: 1.125rem;
+            font-weight: 700;
+            margin-top: 1.5rem;
+            margin-bottom: 0.65rem;
+            padding-bottom: 0.45rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+            letter-spacing: -0.02em;
+        }
+        .study-prose h2:first-child {
+            margin-top: 0;
+        }
+        .study-prose h3 {
+            color: #C7D2FE;
+            font-size: 0.96rem;
+            font-weight: 600;
+            margin-top: 1.1rem;
+            margin-bottom: 0.4rem;
+        }
+        .study-prose p {
+            color: #E5E7EB;
+            font-size: 0.925rem;
+            line-height: 1.72;
+            margin-bottom: 0.85rem;
+        }
+        .study-prose ul {
+            color: #E5E7EB;
+            font-size: 0.925rem;
+            line-height: 1.72;
+            padding-left: 1.35rem;
+            margin-bottom: 1rem;
+            list-style-type: disc;
+        }
+        .study-prose li {
+            margin-bottom: 0.4rem;
+        }
+        .study-prose strong {
+            color: #FFFFFF;
+            font-weight: 600;
+        }
+        .study-prose blockquote {
+            background: rgba(99, 102, 241, 0.12);
+            border-left: 3px solid #6366F1;
+            padding: 0.75rem 1rem;
+            border-radius: 0 12px 12px 0;
+            margin: 1rem 0;
+            color: #E0E7FF;
+            font-size: 0.885rem;
+        }
+
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        .bg-grid-pattern {
+            background-image: radial-gradient(rgba(255, 255, 255, 0.055) 1px, transparent 1px);
+            background-size: 24px 24px;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col bg-surface-950 text-zinc-100 antialiased selection:bg-indigo-500/30 selection:text-indigo-100">
+
+    <!-- Accessibility Skip Link -->
+    <a href="#main-content" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:px-4 focus:py-2.5 focus:rounded-figma-md focus:bg-indigo-600 focus:text-white focus:font-semibold focus:shadow-lg">
+        Skip to main content
+    </a>
+
+    <!-- Ambient Decorative Background + Optional Auto-Layout Grid Overlay -->
+    <div class="fixed inset-0 pointer-events-none overflow-hidden -z-10" aria-hidden="true">
+        <div class="absolute -top-40 left-1/2 -translate-x-1/2 w-[780px] h-[380px] rounded-full bg-indigo-600/12 blur-[140px]"></div>
+        <div class="absolute top-1/3 -right-32 w-[420px] h-[420px] rounded-full bg-amber-500/[0.05] blur-[140px]"></div>
+        <div class="absolute inset-0 bg-grid-pattern opacity-45"></div>
+        <div class="figma-grid-overlay fixed inset-0"></div>
+    </div>
+
+    <!-- Live Region for Screen Reader Announcements -->
+    <div id="sr-announcer" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" role="region" aria-label="Notifications" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+    <!-- ========================================================= -->
+    <!-- HEADER LANDMARK                                           -->
+    <!-- ========================================================= -->
+    <header class="sticky top-0 z-40 figma-frame border-b border-white/[0.085]">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+            <!-- Brand & Active Video Pill -->
+            <div class="flex items-center gap-3 min-w-0">
+                <button type="button" id="brand-home-btn" class="flex items-center gap-2.5 text-left group rounded-figma-md p-1 cursor-pointer tactile-press" aria-label="TubeMind AI Home">
+                    <div class="w-9 h-9 rounded-figma-md bg-gradient-to-br from-indigo-500 via-indigo-600 to-violet-600 flex items-center justify-center shadow-md shadow-indigo-600/25 group-hover:brightness-110 transition-all shrink-0 border border-white/15">
+                        <i data-lucide="brain-circuit" class="w-5 h-5 text-white" aria-hidden="true"></i>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span class="font-bold text-base sm:text-lg tracking-tight text-white">TubeMind</span>
+                        <span class="font-mono text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-200 border border-indigo-400/25">v2.4</span>
+                    </div>
+                </button>
+
+                <div id="header-video-pill" class="hidden items-center gap-2 px-3 py-1 rounded-full figma-inset max-w-xs lg:max-w-md">
+                    <span class="w-2 h-2 rounded-full bg-emerald-400 shrink-0" aria-hidden="true"></span>
+                    <span id="header-video-title" class="text-xs text-zinc-200 truncate font-medium">Active Study Session</span>
+                </div>
+            </div>
+
+            <!-- Right Controls: Simplify Switcher, Design Tokens, Verify, API Key, Reset -->
+            <div class="flex items-center gap-2">
+                <!-- Simplify Level Segmented Control -->
+                <div class="hidden md:flex items-center figma-inset p-1 rounded-figma-md" role="group" aria-label="Explanation Depth">
+                    <button type="button" data-level-btn="eli12" aria-pressed="false" class="px-2.5 py-1.5 rounded-figma-sm text-xs font-semibold text-zinc-300 hover:text-white transition-all cursor-pointer tactile-press">
+                        Like I'm 12
+                    </button>
+                    <button type="button" data-level-btn="plain" aria-pressed="true" class="px-2.5 py-1.5 rounded-figma-sm text-xs font-semibold bg-indigo-600 text-white shadow-sm transition-all cursor-pointer tactile-press">
+                        Plain English
+                    </button>
+                    <button type="button" data-level-btn="exam" aria-pressed="false" class="px-2.5 py-1.5 rounded-figma-sm text-xs font-semibold text-zinc-300 hover:text-white transition-all cursor-pointer tactile-press">
+                        Exam Ready
+                    </button>
+                </div>
+
+                <!-- Design Tokens & Grid Inspector Trigger -->
+                <button type="button" id="open-tokens-btn" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-figma-md text-xs font-semibold figma-inset hover:border-indigo-400/40 text-zinc-200 transition-all cursor-pointer tactile-press" aria-label="Inspect Design Tokens and Layout Grid">
+                    <i data-lucide="swatch-book" class="w-3.5 h-3.5 text-amber-400" aria-hidden="true"></i>
+                    <span class="hidden xl:inline">Tokens</span>
+                </button>
+
+                <!-- Self-Test Verification Button -->
+                <button type="button" id="open-tests-btn" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-figma-md text-xs font-semibold bg-emerald-500/12 hover:bg-emerald-500/20 text-emerald-200 border border-emerald-400/25 transition-all cursor-pointer tactile-press" aria-label="Run Automated Verification Tests">
+                    <i data-lucide="shield-check" class="w-3.5 h-3.5 text-emerald-400" aria-hidden="true"></i>
+                    <span class="hidden sm:inline">Verify</span>
+                </button>
+
+                <!-- API Key Settings Button -->
+                <button type="button" id="open-key-modal-btn" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-figma-md text-xs font-semibold figma-inset hover:border-white/20 text-zinc-200 transition-all cursor-pointer tactile-press" aria-label="Configure Gemini API Key">
+                    <i data-lucide="key-round" class="w-3.5 h-3.5 text-indigo-400" aria-hidden="true"></i>
+                    <span id="api-key-status-label" class="hidden sm:inline">API Key</span>
+                </button>
+
+                <!-- New Video Reset Button -->
+                <button type="button" id="header-reset-btn" class="hidden inline-flex items-center gap-1.5 px-3 py-2 rounded-figma-md text-xs font-semibold figma-inset hover:bg-rose-500/15 text-zinc-200 hover:text-rose-200 hover:border-rose-500/30 transition-all cursor-pointer tactile-press">
+                    <i data-lucide="plus" class="w-3.5 h-3.5" aria-hidden="true"></i>
+                    <span>New Video</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- ========================================================= -->
+    <!-- MAIN LANDMARK                                             -->
+    <!-- ========================================================= -->
+    <main id="main-content" class="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
+
+        <!-- ===================================================== -->
+        <!-- VIEW 1: LANDING & VIDEO INPUT                         -->
+        <!-- ===================================================== -->
+        <section id="view-landing" aria-labelledby="hero-heading" class="max-w-3xl mx-auto space-y-6 py-2">
+            <!-- Studio Frame Spec Bar -->
+            <div class="flex items-center justify-between px-3.5 py-2 rounded-figma-md figma-frame text-xs text-zinc-400">
+                <div class="flex items-center gap-2 font-mono text-[11px]">
+                    <span class="w-2 h-2 rounded-full bg-indigo-400" aria-hidden="true"></span>
+                    <span>FRAME / STUDY-INPUT-01</span>
+                </div>
+                <span class="font-mono text-[11px] text-zinc-400">8px AUTO-LAYOUT &bull; WCAG AA</span>
+            </div>
+
+            <div class="text-center space-y-3.5">
+                <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-indigo-500/12 border border-indigo-400/25 text-indigo-200 text-xs font-semibold">
+                    <i data-lucide="sparkles" class="w-3.5 h-3.5 text-indigo-400" aria-hidden="true"></i>
+                    <span>YouTube Video &rarr; Structured Notes, Summary, Flashcards, Quiz &amp; Q&amp;A</span>
+                </div>
+                <h1 id="hero-heading" class="text-3xl sm:text-5xl font-extrabold tracking-tight text-white leading-[1.12]">
+                    Study any YouTube video with <span class="bg-gradient-to-r from-indigo-300 via-indigo-400 to-amber-200 bg-clip-text text-transparent">calm clarity</span>
+                </h1>
+                <p class="text-sm sm:text-base text-zinc-300 max-w-xl mx-auto leading-relaxed">
+                    Paste a YouTube link or transcript to generate scannable notes, a 60-second recap, 3D active-recall flashcards, explained MCQ quizzes, and a transcript-grounded AI tutor.
+                </p>
+            </div>
+
+            <!-- Main Input Frame -->
+            <div class="figma-card rounded-figma-xl p-5 sm:p-6 space-y-6">
+                <!-- Input Mode Segmented Control -->
+                <div class="grid grid-cols-2 gap-1.5 p-1.5 rounded-figma-lg figma-inset" role="tablist" aria-label="Input Source Mode">
+                    <button type="button" id="mode-tab-youtube" role="tab" aria-selected="true" aria-controls="input-panel-youtube" class="flex items-center justify-center gap-2 py-2.5 px-4 rounded-figma-md text-xs sm:text-sm font-semibold bg-indigo-600 text-white shadow-sm transition-all cursor-pointer tactile-press">
+                        <i data-lucide="youtube" class="w-4 h-4" aria-hidden="true"></i>
+                        <span>YouTube Link</span>
+                    </button>
+                    <button type="button" id="mode-tab-manual" role="tab" aria-selected="false" aria-controls="input-panel-manual" class="flex items-center justify-center gap-2 py-2.5 px-4 rounded-figma-md text-xs sm:text-sm font-semibold text-zinc-300 hover:text-white transition-all cursor-pointer tactile-press">
+                        <i data-lucide="file-text" class="w-4 h-4" aria-hidden="true"></i>
+                        <span>Paste Transcript</span>
+                    </button>
+                </div>
+
+                <!-- Panel A: YouTube Link -->
+                <div id="input-panel-youtube" role="tabpanel" aria-labelledby="mode-tab-youtube" class="space-y-4">
+                    <div class="space-y-2">
+                        <label for="youtube-url-input" class="block text-xs font-semibold uppercase tracking-wider text-zinc-300">
+                            YouTube Video URL
+                        </label>
+                        <div class="relative flex items-center">
+                            <div class="absolute left-4 text-zinc-400 pointer-events-none" aria-hidden="true">
+                                <i data-lucide="link-2" class="w-4 h-4"></i>
+                            </div>
+                            <input
+                                id="youtube-url-input"
+                                type="url"
+                                autocomplete="off"
+                                spellcheck="false"
+                                placeholder="https://www.youtube.com/watch?v=... or https://youtu.be/..."
+                                class="w-full pl-11 pr-24 py-3.5 rounded-figma-md figma-inset focus:border-indigo-400 text-sm text-white placeholder-zinc-400 outline-none transition-all"
+                            />
+                            <button type="button" id="paste-url-btn" class="absolute right-2 px-3 py-1.5 rounded-figma-sm bg-white/[0.07] hover:bg-white/[0.12] text-xs font-semibold text-zinc-200 border border-white/10 transition-colors cursor-pointer tactile-press">
+                                Paste
+                            </button>
+                        </div>
+                        <p id="url-validation-hint" class="text-xs text-zinc-400">
+                            Supports standard watch links, youtu.be short links, Shorts, and Live URLs.
+                        </p>
+                    </div>
+
+                    <!-- Live Video Preview Card -->
+                    <div id="yt-live-preview" class="hidden rounded-figma-lg figma-inset p-3.5 flex flex-col sm:flex-row items-center gap-4">
+                        <div class="relative w-full sm:w-40 aspect-video rounded-figma-md overflow-hidden bg-surface-800 shrink-0 border border-white/10">
+                            <img id="yt-preview-thumb" src="" alt="Selected YouTube video thumbnail" class="w-full h-full object-cover" />
+                            <div class="absolute inset-0 bg-black/25 flex items-center justify-center" aria-hidden="true">
+                                <div class="w-8 h-8 rounded-full bg-indigo-600/95 flex items-center justify-center text-white shadow-md">
+                                    <i data-lucide="play" class="w-3.5 h-3.5 fill-current ml-0.5"></i>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="flex-1 min-w-0 text-center sm:text-left space-y-1">
+                            <div class="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-400">
+                                <i data-lucide="check-circle-2" class="w-3.5 h-3.5" aria-hidden="true"></i>
+                                <span>Valid YouTube Video Detected</span>
+                            </div>
+                            <h2 id="yt-preview-title" class="text-sm font-bold text-white line-clamp-2">Fetching video details...</h2>
+                            <p id="yt-preview-author" class="text-xs text-zinc-300 truncate">Ready for transcript extraction</p>
+                        </div>
+                    </div>
+
+                    <!-- Fallback Alert when Captions are Unavailable -->
+                    <div id="caption-fallback-banner" role="alert" class="hidden rounded-figma-lg bg-amber-500/12 border border-amber-400/35 p-4 space-y-3">
+                        <div class="flex items-start gap-3">
+                            <i data-lucide="alert-triangle" class="w-5 h-5 text-amber-400 shrink-0 mt-0.5" aria-hidden="true"></i>
+                            <div class="space-y-1 text-xs">
+                                <p class="font-bold text-amber-100">Automatic captions unavailable for this video</p>
+                                <p class="text-amber-100/90 leading-relaxed">
+                                    YouTube restricts direct caption downloads on some videos. Paste the transcript manually (on YouTube: <em>"...more" &rarr; "Show transcript"</em>) or generate a conceptual study guide from the video's title.
+                                </p>
+                            </div>
+                        </div>
+                        <div class="flex flex-wrap gap-2 pl-8">
+                            <button type="button" id="fallback-manual-btn" class="px-3.5 py-2 rounded-figma-sm bg-amber-400 text-zinc-950 font-bold text-xs hover:bg-amber-300 transition-colors cursor-pointer tactile-press">
+                                Paste Transcript Manually
+                            </button>
+                            <button type="button" id="fallback-title-btn" class="px-3.5 py-2 rounded-figma-sm bg-white/10 text-white font-semibold text-xs hover:bg-white/15 border border-white/15 transition-colors cursor-pointer tactile-press">
+                                Generate From Video Title
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Panel B: Manual Transcript -->
+                <div id="input-panel-manual" role="tabpanel" aria-labelledby="mode-tab-manual" class="hidden space-y-4">
+                    <div class="space-y-2">
+                        <label for="manual-title-input" class="block text-xs font-semibold uppercase tracking-wider text-zinc-300">
+                            Topic or Video Title
+                        </label>
+                        <input
+                            id="manual-title-input"
+                            type="text"
+                            maxlength="180"
+                            placeholder="e.g., How Neural Networks & Backpropagation Work"
+                            class="w-full px-4 py-3 rounded-figma-md figma-inset focus:border-indigo-400 text-sm text-white placeholder-zinc-400 outline-none transition-all"
+                        />
+                    </div>
+                    <div class="space-y-2">
+                        <div class="flex items-center justify-between">
+                            <label for="manual-transcript-input" class="block text-xs font-semibold uppercase tracking-wider text-zinc-300">
+                                Paste Transcript or Lecture Notes
+                            </label>
+                            <span id="manual-char-count" class="font-mono text-xs text-zinc-400">0 / 35,000 chars</span>
+                        </div>
+                        <textarea
+                            id="manual-transcript-input"
+                            rows="6"
+                            maxlength="35000"
+                            placeholder="Paste raw YouTube captions, lecture notes, or study text here..."
+                            class="w-full p-4 rounded-figma-md figma-inset focus:border-indigo-400 text-sm text-white placeholder-zinc-400 outline-none transition-all resize-y leading-relaxed"
+                        ></textarea>
+                    </div>
+                </div>
+
+                <!-- Explanation Depth Selection -->
+                <fieldset class="space-y-2.5 pt-1">
+                    <div class="flex items-center justify-between">
+                        <legend class="text-xs font-semibold uppercase tracking-wider text-zinc-300">
+                            Simplify Level
+                        </legend>
+                        <span class="font-mono text-[11px] text-zinc-400">Cached per depth</span>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                        <button type="button" data-level-card="eli12" aria-pressed="false" class="text-left p-3.5 rounded-figma-lg figma-inset hover:border-indigo-400/50 transition-all cursor-pointer tactile-press">
+                            <div class="flex items-center justify-between mb-1">
+                                <span class="text-sm font-bold text-white">Like I'm 12</span>
+                                <span class="level-dot w-2.5 h-2.5 rounded-full bg-zinc-600" aria-hidden="true"></span>
+                            </div>
+                            <p class="text-xs text-zinc-300 leading-relaxed">Zero unexplained jargon, friendly everyday analogies, simple steps.</p>
+                        </button>
+
+                        <button type="button" data-level-card="plain" aria-pressed="true" class="text-left p-3.5 rounded-figma-lg bg-indigo-500/15 border-2 border-indigo-400 transition-all cursor-pointer tactile-press">
+                            <div class="flex items-center justify-between mb-1">
+                                <span class="text-sm font-bold text-white">Plain English</span>
+                                <span class="level-dot w-2.5 h-2.5 rounded-full bg-indigo-400" aria-hidden="true"></span>
+                            </div>
+                            <p class="text-xs text-zinc-200 leading-relaxed">Crisp, scannable notes, real examples, and jargon translated.</p>
+                        </button>
+
+                        <button type="button" data-level-card="exam" aria-pressed="false" class="text-left p-3.5 rounded-figma-lg figma-inset hover:border-indigo-400/50 transition-all cursor-pointer tactile-press">
+                            <div class="flex items-center justify-between mb-1">
+                                <span class="text-sm font-bold text-white">Exam Ready</span>
+                                <span class="level-dot w-2.5 h-2.5 rounded-full bg-zinc-600" aria-hidden="true"></span>
+                            </div>
+                            <p class="text-xs text-zinc-300 leading-relaxed">Accurate definitions, key distinctions, and high-yield test facts.</p>
+                        </button>
+                    </div>
+                </fieldset>
+
+                <!-- Action Buttons -->
+                <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-1">
+                    <button
+                        type="button"
+                        id="generate-kit-btn"
+                        class="flex-1 inline-flex items-center justify-center gap-2.5 px-6 py-3.5 rounded-figma-lg bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-sm sm:text-base shadow-lg shadow-indigo-600/25 border border-indigo-400/30 transition-all cursor-pointer tactile-press"
+                    >
+                        <i data-lucide="wand-2" class="w-5 h-5" aria-hidden="true"></i>
+                        <span>Generate Study Kit</span>
+                    </button>
+
+                    <button
+                        type="button"
+                        id="sample-lecture-btn"
+                        class="inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-figma-lg figma-inset hover:border-white/20 text-zinc-100 font-semibold text-sm transition-all cursor-pointer tactile-press"
+                    >
+                        <i data-lucide="play-circle" class="w-4 h-4 text-indigo-400" aria-hidden="true"></i>
+                        <span>Try Sample Lecture</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Component Spec Strip (5 Study Deliverables) -->
+            <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+                <div class="figma-frame rounded-figma-md p-3">
+                    <p class="font-mono text-[10px] text-indigo-300">01 / NOTES</p>
+                    <p class="text-xs font-bold text-white mt-0.5">Structured Notes</p>
+                </div>
+                <div class="figma-frame rounded-figma-md p-3">
+                    <p class="font-mono text-[10px] text-amber-300">02 / RECAP</p>
+                    <p class="text-xs font-bold text-white mt-0.5">Key Points</p>
+                </div>
+                <div class="figma-frame rounded-figma-md p-3">
+                    <p class="font-mono text-[10px] text-emerald-300">03 / RECALL</p>
+                    <p class="text-xs font-bold text-white mt-0.5">3D Flashcards</p>
+                </div>
+                <div class="figma-frame rounded-figma-md p-3">
+                    <p class="font-mono text-[10px] text-indigo-300">04 / QUIZ</p>
+                    <p class="text-xs font-bold text-white mt-0.5">MCQ + Explain</p>
+                </div>
+                <div class="figma-frame rounded-figma-md p-3 col-span-2 sm:col-span-1">
+                    <p class="font-mono text-[10px] text-amber-300">05 / TUTOR</p>
+                    <p class="text-xs font-bold text-white mt-0.5">Ask Video Chat</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===================================================== -->
+        <!-- VIEW 2: LOADING / GENERATION STATE                    -->
+        <!-- ===================================================== -->
+        <section id="view-loading" aria-live="polite" class="hidden max-w-lg mx-auto py-16 text-center space-y-6">
+            <div class="w-16 h-16 mx-auto rounded-figma-xl bg-indigo-600 flex items-center justify-center shadow-xl shadow-indigo-600/30 border border-indigo-400/30" aria-hidden="true">
+                <i data-lucide="sparkles" class="w-8 h-8 text-white animate-pulse"></i>
+            </div>
+
+            <div class="space-y-1.5">
+                <h2 id="loading-heading" class="text-xl sm:text-2xl font-bold text-white">Synthesizing your study kit...</h2>
+                <p id="loading-subtext" class="text-sm text-zinc-300">Structuring notes, extracting key takeaways, and building flashcards</p>
+            </div>
+
+            <div class="figma-card rounded-figma-xl p-4 text-left space-y-3 text-xs">
+                <div id="step-1" class="flex items-center gap-3 text-indigo-200 font-medium">
+                    <i data-lucide="loader-2" class="w-4 h-4 animate-spin text-indigo-400" aria-hidden="true"></i>
+                    <span>1. Validating &amp; structuring source transcript</span>
+                </div>
+                <div id="step-2" class="flex items-center gap-3 text-zinc-400">
+                    <i data-lucide="circle" class="w-4 h-4" aria-hidden="true"></i>
+                    <span>2. Generating structured notes, summary &amp; jargon translations</span>
+                </div>
+                <div id="step-3" class="flex items-center gap-3 text-zinc-400">
+                    <i data-lucide="circle" class="w-4 h-4" aria-hidden="true"></i>
+                    <span>3. Building 3D flashcards &amp; explained MCQ quiz</span>
+                </div>
+            </div>
+
+            <button type="button" id="cancel-generation-btn" class="px-4 py-2 rounded-figma-md text-xs font-semibold figma-inset hover:border-white/20 text-zinc-200 transition-colors cursor-pointer tactile-press">
+                Cancel Request
+            </button>
+        </section>
+
+        <!-- ===================================================== -->
+        <!-- VIEW 3: ACTIVE STUDY WORKSPACE                        -->
+        <!-- ===================================================== -->
+        <section id="view-workspace" aria-label="Study Workspace" class="hidden space-y-6">
+
+            <!-- Mobile Explanation Depth Switcher -->
+            <div class="flex md:hidden items-center justify-between gap-2 figma-frame p-2 rounded-figma-lg">
+                <span class="text-xs font-semibold text-zinc-300 pl-2">Depth:</span>
+                <div class="grid grid-cols-3 gap-1 flex-1" role="group" aria-label="Explanation Depth">
+                    <button type="button" data-level-btn="eli12" aria-pressed="false" class="py-1.5 rounded-figma-sm text-xs font-semibold text-zinc-300 cursor-pointer">Like I'm 12</button>
+                    <button type="button" data-level-btn="plain" aria-pressed="true" class="py-1.5 rounded-figma-sm text-xs font-semibold bg-indigo-600 text-white cursor-pointer">Plain</button>
+                    <button type="button" data-level-btn="exam" aria-pressed="false" class="py-1.5 rounded-figma-sm text-xs font-semibold text-zinc-300 cursor-pointer">Exam</button>
+                </div>
+            </div>
+
+            <!-- QUICK 60-SECOND RECAP & EXECUTIVE SUMMARY -->
+            <div class="figma-card rounded-figma-xl p-5 sm:p-6 space-y-5 border border-indigo-400/20">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex items-center gap-2.5">
+                        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/15 border border-amber-400/30 text-amber-200 text-xs font-bold">
+                            <i data-lucide="timer" class="w-3.5 h-3.5 text-amber-400" aria-hidden="true"></i>
+                            <span>Quick 60-Second Recap</span>
+                        </span>
+                        <span id="workspace-mode-badge" class="font-mono text-xs text-zinc-300">Plain English Mode</span>
+                        <span id="cache-hit-badge" class="hidden font-mono px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-400/30 text-[11px] font-medium">
+                            CACHED
+                        </span>
+                    </div>
+                    <span id="mastery-summary-pill" class="font-mono px-2.5 py-1 rounded-figma-sm figma-inset text-zinc-200 text-xs font-medium">
+                        0/0 Mastered
+                    </span>
+                </div>
+
+                <!-- The Big Picture -->
+                <div class="rounded-figma-lg bg-indigo-500/10 border border-indigo-400/20 p-4 flex items-start gap-3.5">
+                    <div class="w-8 h-8 rounded-figma-sm bg-indigo-500/20 text-indigo-300 flex items-center justify-center shrink-0 mt-0.5" aria-hidden="true">
+                        <i data-lucide="compass" class="w-4 h-4"></i>
+                    </div>
+                    <div>
+                        <p class="font-mono text-[11px] font-semibold uppercase tracking-wider text-indigo-300 mb-0.5">Big Picture</p>
+                        <p id="recap-big-picture" class="text-sm sm:text-base font-semibold text-white leading-relaxed"></p>
+                    </div>
+                </div>
+
+                <!-- 3 Must-Know Things -->
+                <div>
+                    <p class="font-mono text-[11px] font-semibold uppercase tracking-wider text-zinc-400 mb-2.5">3 Must-Know Things</p>
+                    <div id="recap-three-things" class="grid grid-cols-1 md:grid-cols-3 gap-3"></div>
+                </div>
+
+                <!-- Everyday Analogy Spotlight -->
+                <div class="rounded-figma-lg bg-amber-500/10 border border-amber-400/25 p-4 flex items-start gap-3">
+                    <span class="px-2.5 py-1 rounded-figma-sm bg-amber-500/20 text-amber-200 text-xs font-bold shrink-0 mt-0.5">
+                        Analogy Spotlight
+                    </span>
+                    <p id="recap-analogy-text" class="text-xs sm:text-sm text-zinc-100 leading-relaxed"></p>
+                </div>
+            </div>
+
+            <!-- SPLIT WORKSPACE: ASIDE VIDEO/TRANSCRIPT + MAIN STUDY TABS -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+                <!-- ASIDE: Lazy-Loaded Video Player & Transcript -->
+                <aside aria-label="Video Player and Source Transcript" class="lg:col-span-4 lg:sticky lg:top-20 space-y-4">
+                    <div class="figma-card rounded-figma-xl overflow-hidden">
+                        <div id="video-embed-container" class="aspect-video w-full bg-surface-950 relative">
+                            <!-- Lazy Facade before clicking Play -->
+                            <div id="video-lazy-facade" class="hidden w-full h-full relative group">
+                                <img id="video-facade-thumb" src="" alt="Video preview thumbnail" class="w-full h-full object-cover opacity-85 group-hover:opacity-100 transition-opacity" />
+                                <div class="absolute inset-0 bg-black/35 flex flex-col items-center justify-center gap-2">
+                                    <button type="button" id="load-iframe-btn" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs shadow-lg transition-transform group-hover:scale-105 cursor-pointer" aria-label="Load and play YouTube video">
+                                        <i data-lucide="play" class="w-4 h-4 fill-current" aria-hidden="true"></i>
+                                        <span>Play Video</span>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Sandboxed YouTube Iframe -->
+                            <iframe
+                                id="youtube-player-iframe"
+                                class="w-full h-full hidden"
+                                src=""
+                                title="Embedded YouTube study video"
+                                loading="lazy"
+                                referrerpolicy="strict-origin-when-cross-origin"
+                                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                                allowfullscreen
+                            ></iframe>
+
+                            <!-- Manual Transcript Banner -->
+                            <div id="manual-source-placeholder" class="w-full h-full flex flex-col items-center justify-center p-6 text-center bg-gradient-to-br from-surface-900 to-surface-850">
+                                <div class="w-12 h-12 rounded-figma-lg bg-indigo-500/15 text-indigo-300 flex items-center justify-center mb-3 border border-indigo-400/20" aria-hidden="true">
+                                    <i data-lucide="file-text" class="w-6 h-6"></i>
+                                </div>
+                                <p class="text-xs font-bold text-white">Custom Transcript Source</p>
+                                <p class="text-xs text-zinc-400 mt-1">Study kit generated from your text</p>
+                            </div>
+                        </div>
+
+                        <div class="p-4 space-y-3">
+                            <div>
+                                <h2 id="workspace-video-title" class="font-bold text-sm sm:text-base text-white leading-snug"></h2>
+                                <p id="workspace-source-meta" class="font-mono text-xs text-zinc-400 mt-1"></p>
+                            </div>
+
+                            <div class="border-t border-white/[0.085] pt-3">
+                                <button
+                                    type="button"
+                                    id="toggle-transcript-btn"
+                                    aria-expanded="false"
+                                    aria-controls="transcript-drawer-body"
+                                    class="w-full flex items-center justify-between text-xs font-semibold text-zinc-200 hover:text-white py-1 cursor-pointer"
+                                >
+                                    <span class="flex items-center gap-2">
+                                        <i data-lucide="scroll-text" class="w-4 h-4 text-indigo-400" aria-hidden="true"></i>
+                                        <span>Source Transcript / Text</span>
+                                    </span>
+                                    <i id="transcript-chevron" data-lucide="chevron-down" class="w-4 h-4 transition-transform" aria-hidden="true"></i>
+                                </button>
+                                <div id="transcript-drawer-body" class="hidden mt-2.5 max-h-64 overflow-y-auto rounded-figma-md figma-inset p-3 text-xs text-zinc-300 leading-relaxed whitespace-pre-wrap"></div>
+                            </div>
+                        </div>
+                    </div>
+                </aside>
+
+                <!-- STUDY SUITE TABS & PANELS -->
+                <div class="lg:col-span-8 space-y-4">
+                    <nav aria-label="Study Tools" class="figma-frame p-1.5 rounded-figma-lg">
+                        <div id="study-tablist" role="tablist" aria-label="Study Views" class="flex items-center gap-1 overflow-x-auto no-scrollbar">
+                            <button type="button" role="tab" id="nav-tab-notes" aria-selected="true" aria-controls="panel-notes" tabindex="0" class="study-nav-btn flex items-center gap-2 px-3.5 py-2.5 rounded-figma-md text-xs sm:text-sm font-semibold bg-indigo-600 text-white shadow-sm whitespace-nowrap transition-all cursor-pointer tactile-press">
+                                <i data-lucide="notebook-pen" class="w-4 h-4" aria-hidden="true"></i>
+                                <span>Simple Notes</span>
+                            </button>
+                            <button type="button" role="tab" id="nav-tab-takeaways" aria-selected="false" aria-controls="panel-takeaways" tabindex="-1" class="study-nav-btn flex items-center gap-2 px-3.5 py-2.5 rounded-figma-md text-xs sm:text-sm font-medium text-zinc-300 hover:text-white hover:bg-white/[0.05] whitespace-nowrap transition-all cursor-pointer tactile-press">
+                                <i data-lucide="book-open-check" class="w-4 h-4" aria-hidden="true"></i>
+                                <span>Takeaways &amp; Jargon</span>
+                            </button>
+                            <button type="button" role="tab" id="nav-tab-flashcards" aria-selected="false" aria-controls="panel-flashcards" tabindex="-1" class="study-nav-btn flex items-center gap-2 px-3.5 py-2.5 rounded-figma-md text-xs sm:text-sm font-medium text-zinc-300 hover:text-white hover:bg-white/[0.05] whitespace-nowrap transition-all cursor-pointer tactile-press">
+                                <i data-lucide="layers" class="w-4 h-4" aria-hidden="true"></i>
+                                <span>Flashcards</span>
+                            </button>
+                            <button type="button" role="tab" id="nav-tab-quiz" aria-selected="false" aria-controls="panel-quiz" tabindex="-1" class="study-nav-btn flex items-center gap-2 px-3.5 py-2.5 rounded-figma-md text-xs sm:text-sm font-medium text-zinc-300 hover:text-white hover:bg-white/[0.05] whitespace-nowrap transition-all cursor-pointer tactile-press">
+                                <i data-lucide="check-square" class="w-4 h-4" aria-hidden="true"></i>
+                                <span>MCQ Quiz</span>
+                            </button>
+                            <button type="button" role="tab" id="nav-tab-chat" aria-selected="false" aria-controls="panel-chat" tabindex="-1" class="study-nav-btn flex items-center gap-2 px-3.5 py-2.5 rounded-figma-md text-xs sm:text-sm font-medium text-zinc-300 hover:text-white hover:bg-white/[0.05] whitespace-nowrap transition-all cursor-pointer tactile-press">
+                                <i data-lucide="message-circle-question" class="w-4 h-4" aria-hidden="true"></i>
+                                <span>Ask Tutor</span>
+                            </button>
+                        </div>
+                    </nav>
+
+                    <!-- TABPANEL 1: SIMPLE STRUCTURED NOTES -->
+                    <div id="panel-notes" role="tabpanel" aria-labelledby="nav-tab-notes" class="study-tab-panel figma-card rounded-figma-xl overflow-hidden">
+                        <div class="px-5 py-4 border-b border-white/[0.085] flex flex-wrap items-center justify-between gap-3 bg-white/[0.015]">
+                            <div class="flex items-center gap-2.5">
+                                <div class="w-8 h-8 rounded-figma-sm bg-indigo-500/15 text-indigo-300 flex items-center justify-center border border-indigo-400/20" aria-hidden="true">
+                                    <i data-lucide="notebook-pen" class="w-4 h-4"></i>
+                                </div>
+                                <div>
+                                    <h3 class="font-bold text-sm text-white">Structured Study Notes</h3>
+                                    <p class="text-xs text-zinc-400">Clean hierarchy, core terms &amp; exportable Markdown</p>
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <button type="button" id="copy-notes-btn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-figma-sm text-xs font-semibold figma-inset hover:border-white/20 text-zinc-100 transition-colors cursor-pointer tactile-press">
+                                    <i data-lucide="copy" class="w-3.5 h-3.5" aria-hidden="true"></i>
+                                    <span>Copy</span>
+                                </button>
+                                <button type="button" id="download-notes-btn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-figma-sm text-xs font-semibold bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-200 border border-indigo-400/30 transition-colors cursor-pointer tactile-press">
+                                    <i data-lucide="download" class="w-3.5 h-3.5" aria-hidden="true"></i>
+                                    <span>Download .md</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="mx-5 mt-5 p-4 rounded-figma-lg bg-emerald-500/10 border border-emerald-400/25 flex items-start gap-3">
+                            <i data-lucide="lightbulb" class="w-5 h-5 text-emerald-400 shrink-0 mt-0.5" aria-hidden="true"></i>
+                            <div>
+                                <p class="font-mono text-[11px] font-semibold uppercase tracking-wider text-emerald-300 mb-0.5">Why It Matters</p>
+                                <p id="notes-why-it-matters" class="text-xs sm:text-sm text-emerald-100 leading-relaxed"></p>
+                            </div>
+                        </div>
+
+                        <div id="notes-markdown-body" class="p-5 sm:p-6 study-prose"></div>
+                    </div>
+
+                    <!-- TABPANEL 2: TAKEAWAYS & JARGON -->
+                    <div id="panel-takeaways" role="tabpanel" aria-labelledby="nav-tab-takeaways" class="study-tab-panel hidden space-y-5">
+                        <div class="figma-card rounded-figma-xl p-5 sm:p-6 space-y-4">
+                            <div class="flex items-center gap-2.5">
+                                <div class="w-8 h-8 rounded-figma-sm bg-indigo-500/15 text-indigo-300 flex items-center justify-center border border-indigo-400/20" aria-hidden="true">
+                                    <i data-lucide="list-checks" class="w-4 h-4"></i>
+                                </div>
+                                <div>
+                                    <h3 class="font-bold text-base text-white">Key Takeaways</h3>
+                                    <p class="text-xs text-zinc-400">Essential points distilled for fast review</p>
+                                </div>
+                            </div>
+                            <ol id="takeaways-numbered-list" class="space-y-2.5"></ol>
+                        </div>
+
+                        <div class="figma-card rounded-figma-xl p-5 sm:p-6 space-y-4">
+                            <div class="flex items-center gap-2.5">
+                                <div class="w-8 h-8 rounded-figma-sm bg-amber-500/15 text-amber-300 flex items-center justify-center border border-amber-400/20" aria-hidden="true">
+                                    <i data-lucide="languages" class="w-4 h-4"></i>
+                                </div>
+                                <div>
+                                    <h3 class="font-bold text-base text-white">In Plain Words — Jargon Buster</h3>
+                                    <p class="text-xs text-zinc-400">Technical terms translated into everyday language with examples</p>
+                                </div>
+                            </div>
+                            <div id="jargon-buster-grid" class="grid grid-cols-1 md:grid-cols-2 gap-3.5"></div>
+                        </div>
+                    </div>
+
+                    <!-- TABPANEL 3: INTERACTIVE 3D FLASHCARDS -->
+                    <div id="panel-flashcards" role="tabpanel" aria-labelledby="nav-tab-flashcards" class="study-tab-panel hidden figma-card rounded-figma-xl p-5 sm:p-6 space-y-6">
+                        <div class="flex flex-wrap items-center justify-between gap-3">
+                            <div>
+                                <h3 class="font-bold text-base text-white">Active Recall Flashcards</h3>
+                                <p class="text-xs text-zinc-400"><kbd class="font-mono px-1.5 py-0.5 rounded bg-white/10 text-zinc-200 text-[11px]">Space</kbd> to flip &bull; <kbd class="font-mono px-1.5 py-0.5 rounded bg-white/10 text-zinc-200 text-[11px]">&larr;</kbd> <kbd class="font-mono px-1.5 py-0.5 rounded bg-white/10 text-zinc-200 text-[11px]">&rarr;</kbd> to navigate</p>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <button type="button" id="btn-filter-unmastered" aria-pressed="false" class="px-3 py-1.5 rounded-figma-sm text-xs font-semibold figma-inset hover:border-white/20 text-zinc-200 transition-colors cursor-pointer tactile-press">
+                                    Unmastered Only
+                                </button>
+                                <button type="button" id="btn-shuffle-cards" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-figma-sm text-xs font-semibold figma-inset hover:border-white/20 text-zinc-100 transition-colors cursor-pointer tactile-press">
+                                    <i data-lucide="shuffle" class="w-3.5 h-3.5" aria-hidden="true"></i>
+                                    <span>Shuffle</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Mastery Progress -->
+                        <div class="space-y-1.5">
+                            <div class="flex justify-between font-mono text-xs text-zinc-300">
+                                <span id="fc-counter-label">Card 1 of 8</span>
+                                <span id="fc-mastery-label" class="text-emerald-400 font-semibold">0% Mastered</span>
+                            </div>
+                            <div class="w-full h-2 rounded-full figma-inset overflow-hidden" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="fc-progressbar">
+                                <div id="fc-progress-bar" class="h-full bg-gradient-to-r from-indigo-500 to-emerald-400 transition-all duration-300" style="width: 0%"></div>
+                            </div>
+                        </div>
+
+                        <!-- 3D Flip Card Stage -->
+                        <div class="perspective-1000 w-full max-w-xl mx-auto">
+                            <div
+                                id="flashcard-3d-inner"
+                                role="button"
+                                tabindex="0"
+                                aria-label="Flashcard. Press Enter or Space to flip between question and answer."
+                                class="transform-style-3d relative w-full min-h-[260px] sm:min-h-[285px] cursor-pointer select-none rounded-figma-xl"
+                            >
+                                <!-- Front -->
+                                <div class="backface-hidden absolute inset-0 rounded-figma-xl bg-gradient-to-br from-surface-850 to-surface-900 border border-white/[0.12] p-6 sm:p-8 flex flex-col justify-between shadow-xl">
+                                    <div class="flex items-center justify-between">
+                                        <span class="font-mono text-[11px] font-semibold uppercase tracking-wider px-2.5 py-1 rounded-full bg-indigo-500/15 text-indigo-300 border border-indigo-400/25">Question</span>
+                                        <span id="fc-status-badge" class="font-mono text-xs font-semibold text-amber-400">Needs Review</span>
+                                    </div>
+                                    <p id="fc-front-text" class="text-base sm:text-xl font-bold text-white text-center leading-snug my-auto py-4"></p>
+                                    <p class="text-center text-xs text-zinc-400 flex items-center justify-center gap-1.5">
+                                        <i data-lucide="rotate-cw" class="w-3.5 h-3.5" aria-hidden="true"></i>
+                                        <span>Click or press Space to reveal answer</span>
+                                    </p>
+                                </div>
+
+                                <!-- Back -->
+                                <div class="backface-hidden rotate-y-180 absolute inset-0 rounded-figma-xl bg-gradient-to-br from-indigo-950/90 to-surface-900 border border-indigo-400/35 p-6 sm:p-8 flex flex-col justify-between shadow-xl">
+                                    <div class="flex items-center justify-between">
+                                        <span class="font-mono text-[11px] font-semibold uppercase tracking-wider px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-400/25">Answer</span>
+                                        <span class="font-mono text-xs text-indigo-300">Active Recall</span>
+                                    </div>
+                                    <p id="fc-back-text" class="text-sm sm:text-base text-zinc-100 text-center leading-relaxed my-auto py-4"></p>
+                                    <p class="text-center text-xs text-indigo-200">Rate your recall below</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Controls -->
+                        <div class="flex flex-wrap items-center justify-center gap-3 pt-1">
+                            <button type="button" id="fc-prev-btn" class="p-3 rounded-figma-md figma-inset hover:border-white/20 text-zinc-200 transition-colors cursor-pointer tactile-press" aria-label="Previous flashcard">
+                                <i data-lucide="chevron-left" class="w-5 h-5" aria-hidden="true"></i>
+                            </button>
+
+                            <button type="button" id="fc-review-again-btn" class="inline-flex items-center gap-2 px-4 py-3 rounded-figma-md bg-amber-500/12 hover:bg-amber-500/20 text-amber-200 border border-amber-400/30 text-xs sm:text-sm font-semibold transition-all cursor-pointer tactile-press">
+                                <i data-lucide="repeat" class="w-4 h-4" aria-hidden="true"></i>
+                                <span>Review Again</span>
+                            </button>
+
+                            <button type="button" id="fc-mastered-btn" class="inline-flex items-center gap-2 px-5 py-3 rounded-figma-md bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-200 border border-emerald-400/30 text-xs sm:text-sm font-semibold transition-all cursor-pointer tactile-press">
+                                <i data-lucide="check-circle-2" class="w-4 h-4" aria-hidden="true"></i>
+                                <span>Got It!</span>
+                            </button>
+
+                            <button type="button" id="fc-next-btn" class="p-3 rounded-figma-md figma-inset hover:border-white/20 text-zinc-200 transition-colors cursor-pointer tactile-press" aria-label="Next flashcard">
+                                <i data-lucide="chevron-right" class="w-5 h-5" aria-hidden="true"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- TABPANEL 4: MCQ QUIZ WITH EXPLANATIONS -->
+                    <div id="panel-quiz" role="tabpanel" aria-labelledby="nav-tab-quiz" class="study-tab-panel hidden space-y-4">
+                        <div class="figma-card rounded-figma-xl p-5 flex flex-wrap items-center justify-between gap-3">
+                            <div>
+                                <h3 class="font-bold text-base text-white">MCQ Practice Quiz</h3>
+                                <p class="text-xs text-zinc-400">Instant feedback, explanations &amp; step-by-step breakdowns</p>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <button type="button" id="btn-reset-quiz" class="px-3 py-2 rounded-figma-sm text-xs font-semibold figma-inset hover:border-white/20 text-zinc-100 transition-colors cursor-pointer tactile-press">
+                                    Reset Answers
+                                </button>
+                                <button type="button" id="btn-new-quiz" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-figma-sm text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white transition-colors cursor-pointer tactile-press">
+                                    <i data-lucide="refresh-cw" class="w-3.5 h-3.5" aria-hidden="true"></i>
+                                    <span>New Questions</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div id="quiz-score-banner" aria-live="polite" class="hidden figma-card rounded-figma-xl p-5 border border-emerald-400/30 bg-emerald-500/10 flex flex-wrap items-center justify-between gap-4">
+                            <div class="flex items-center gap-3">
+                                <div id="quiz-score-fraction" class="font-mono w-11 h-11 rounded-figma-md bg-emerald-500/20 text-emerald-300 flex items-center justify-center font-extrabold text-base border border-emerald-400/30">
+                                    5/5
+                                </div>
+                                <div>
+                                    <h4 id="quiz-score-title" class="font-bold text-sm sm:text-base text-white">Quiz Complete!</h4>
+                                    <p id="quiz-score-subtitle" class="text-xs text-zinc-300">Great job reinforcing your understanding.</p>
+                                </div>
+                            </div>
+                            <button type="button" id="btn-fresh-quiz-banner" class="px-4 py-2 rounded-figma-sm bg-emerald-400 text-zinc-950 font-bold text-xs hover:bg-emerald-300 transition-colors cursor-pointer tactile-press">
+                                Generate Fresh Set
+                            </button>
+                        </div>
+
+                        <div id="quiz-questions-list" class="space-y-4"></div>
+                    </div>
+
+                    <!-- TABPANEL 5: CONTEXTUAL AI CHAT -->
+                    <div id="panel-chat" role="tabpanel" aria-labelledby="nav-tab-chat" class="study-tab-panel hidden figma-card rounded-figma-xl overflow-hidden flex flex-col h-[560px]">
+                        <div class="px-5 py-3.5 border-b border-white/[0.085] flex items-center justify-between bg-white/[0.015]">
+                            <div class="flex items-center gap-2.5">
+                                <div class="w-8 h-8 rounded-figma-sm bg-indigo-500/15 text-indigo-300 flex items-center justify-center border border-indigo-400/20" aria-hidden="true">
+                                    <i data-lucide="bot" class="w-4 h-4"></i>
+                                </div>
+                                <div>
+                                    <h3 class="font-bold text-sm text-white">Ask Tutor</h3>
+                                    <p class="text-xs text-zinc-400">Grounded strictly in the video transcript</p>
+                                </div>
+                            </div>
+                            <button type="button" id="clear-chat-btn" class="text-xs text-zinc-300 hover:text-white px-2.5 py-1 rounded-figma-sm hover:bg-white/10 transition-colors cursor-pointer">
+                                Clear Chat
+                            </button>
+                        </div>
+
+                        <div id="chat-messages-feed" role="log" aria-live="polite" aria-label="Conversation with AI Tutor" class="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4"></div>
+
+                        <!-- Starter Chips -->
+                        <div class="px-4 py-2.5 border-t border-white/[0.085] bg-surface-950/70 flex items-center gap-2 overflow-x-auto no-scrollbar">
+                            <span class="font-mono text-[11px] text-zinc-400 shrink-0">PROMPTS:</span>
+                            <button type="button" data-starter-prompt="Explain the main idea of this video like I am 12 years old." class="px-3 py-1.5 rounded-full text-xs font-medium figma-inset hover:border-indigo-400/40 text-zinc-200 whitespace-nowrap transition-colors cursor-pointer">
+                                Explain like I'm 12
+                            </button>
+                            <button type="button" data-starter-prompt="Give me a concrete real-life analogy for the hardest concept in this video." class="px-3 py-1.5 rounded-full text-xs font-medium figma-inset hover:border-indigo-400/40 text-zinc-200 whitespace-nowrap transition-colors cursor-pointer">
+                                Give me an analogy
+                            </button>
+                            <button type="button" data-starter-prompt="What are the top 3 exam questions likely to be asked from this video?" class="px-3 py-1.5 rounded-full text-xs font-medium figma-inset hover:border-indigo-400/40 text-zinc-200 whitespace-nowrap transition-colors cursor-pointer">
+                                Top 3 exam questions
+                            </button>
+                        </div>
+
+                        <form id="chat-form" class="p-3.5 border-t border-white/[0.085] bg-surface-900 flex items-center gap-2.5">
+                            <label for="chat-input-box" class="sr-only">Ask a question about the video</label>
+                            <input
+                                id="chat-input-box"
+                                type="text"
+                                maxlength="1000"
+                                placeholder="Ask any question about the video..."
+                                class="flex-1 px-4 py-3 rounded-figma-md figma-inset focus:border-indigo-400 text-sm text-white placeholder-zinc-400 outline-none transition-all"
+                            />
+                            <button
+                                id="chat-send-btn"
+                                type="submit"
+                                class="px-4 py-3 rounded-figma-md bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-sm flex items-center gap-1.5 shadow-md shadow-indigo-600/20 transition-all cursor-pointer shrink-0 tactile-press"
+                            >
+                                <span class="hidden sm:inline">Send</span>
+                                <i data-lucide="send" class="w-4 h-4" aria-hidden="true"></i>
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- ========================================================= -->
+    <!-- FOOTER LANDMARK                                           -->
+    <!-- ========================================================= -->
+    <footer class="border-t border-white/[0.085] py-5 px-4 sm:px-6 text-xs text-zinc-400 bg-surface-950">
+        <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
+            <p>TubeMind AI &mdash; Crafted with a Figma token system, strict XSS safety, two-tier caching &amp; WCAG 2.1 AA accessibility.</p>
+            <div class="flex items-center gap-4">
+                <button type="button" id="footer-tokens-btn" class="text-amber-300 hover:text-amber-200 font-semibold underline underline-offset-4 cursor-pointer">
+                    Design Tokens &amp; Grid
+                </button>
+                <button type="button" id="footer-tests-btn" class="text-emerald-300 hover:text-emerald-200 font-semibold underline underline-offset-4 cursor-pointer">
+                    Verify App
+                </button>
+                <button type="button" id="footer-key-btn" class="text-indigo-300 hover:text-indigo-200 font-semibold underline underline-offset-4 cursor-pointer">
+                    API Key
+                </button>
+            </div>
+        </div>
+    </footer>
+
+    <!-- ========================================================= -->
+    <!-- MODAL 1: GEMINI API KEY SETTINGS (SECURITY)               -->
+    <!-- ========================================================= -->
+    <div id="api-key-modal" role="dialog" aria-modal="true" aria-labelledby="key-modal-title" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+        <div class="figma-card rounded-figma-xl max-w-md w-full p-6 space-y-5 border border-white/[0.12]">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-figma-sm bg-indigo-500/15 text-indigo-300 flex items-center justify-center border border-indigo-400/25" aria-hidden="true">
+                        <i data-lucide="key-round" class="w-5 h-5"></i>
+                    </div>
+                    <h2 id="key-modal-title" class="font-bold text-base text-white">Gemini API Key Settings</h2>
+                </div>
+                <button type="button" data-close-modal="api-key-modal" class="p-1.5 rounded-figma-sm text-zinc-400 hover:text-white hover:bg-white/10 cursor-pointer" aria-label="Close API Key modal">
+                    <i data-lucide="x" class="w-5 h-5" aria-hidden="true"></i>
+                </button>
+            </div>
+
+            <p class="text-xs text-zinc-300 leading-relaxed">
+                No API keys are hardcoded in source code. When hosted on GitHub Pages or Vercel, paste your Google AI Studio Gemini API key below. It stays strictly in your browser's <code class="font-mono text-indigo-200 bg-white/10 px-1.5 py-0.5 rounded">sessionStorage</code>.
+            </p>
+
+            <div class="space-y-2">
+                <label for="gemini-key-input" class="block text-xs font-semibold uppercase tracking-wider text-zinc-300">
+                    Gemini API Key
+                </label>
+                <input
+                    id="gemini-key-input"
+                    type="password"
+                    autocomplete="off"
+                    placeholder="AIzaSy..."
+                    class="w-full px-4 py-3 rounded-figma-md figma-inset focus:border-indigo-400 text-sm text-white placeholder-zinc-400 outline-none"
+                />
+            </div>
+
+            <div class="flex items-center justify-between gap-2 pt-1">
+                <button type="button" id="clear-api-key-btn" class="px-3.5 py-2.5 rounded-figma-sm text-xs font-semibold figma-inset hover:bg-rose-500/15 text-zinc-200 hover:text-rose-200 transition-colors cursor-pointer">
+                    Clear Saved Key
+                </button>
+                <div class="flex items-center gap-2">
+                    <button type="button" data-close-modal="api-key-modal" class="px-3.5 py-2.5 rounded-figma-sm text-xs font-semibold text-zinc-300 hover:text-white cursor-pointer">
+                        Cancel
+                    </button>
+                    <button type="button" id="save-api-key-btn" class="px-4 py-2.5 rounded-figma-sm text-xs font-bold bg-indigo-600 hover:bg-indigo-500 text-white shadow-md cursor-pointer tactile-press">
+                        Save Key
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- MODAL 2: DIAGNOSTICS & SELF-TEST SUITE (TESTING)          -->
+    <!-- ========================================================= -->
+    <div id="test-runner-modal" role="dialog" aria-modal="true" aria-labelledby="test-modal-title" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+        <div class="figma-card rounded-figma-xl max-w-2xl w-full p-6 space-y-5 border border-white/[0.12] max-h-[88vh] flex flex-col">
+            <div class="flex items-center justify-between shrink-0">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-figma-sm bg-emerald-500/15 text-emerald-300 flex items-center justify-center border border-emerald-400/25" aria-hidden="true">
+                        <i data-lucide="shield-check" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h2 id="test-modal-title" class="font-bold text-base text-white">Automated Verification &amp; Audit Suite</h2>
+                        <p class="text-xs text-zinc-400">Validates URL security, XSS sanitization, caching, schema &amp; WCAG accessibility</p>
+                    </div>
+                </div>
+                <button type="button" data-close-modal="test-runner-modal" class="p-1.5 rounded-figma-sm text-zinc-400 hover:text-white hover:bg-white/10 cursor-pointer" aria-label="Close Verification modal">
+                    <i data-lucide="x" class="w-5 h-5" aria-hidden="true"></i>
+                </button>
+            </div>
+
+            <div id="test-summary-bar" class="rounded-figma-lg figma-inset p-3.5 flex items-center justify-between shrink-0">
+                <span id="test-summary-text" class="font-mono text-xs font-semibold text-zinc-200">Ready to execute automated checks...</span>
+                <button type="button" id="rerun-tests-btn" class="px-3 py-1.5 rounded-figma-sm bg-emerald-400 text-zinc-950 font-bold text-xs hover:bg-emerald-300 transition-colors cursor-pointer tactile-press">
+                    Re-Run Suite
+                </button>
+            </div>
+
+            <div id="test-results-list" class="flex-1 overflow-y-auto space-y-2.5 pr-1"></div>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- MODAL 3: FIGMA DESIGN TOKENS & AUTO-LAYOUT GRID INSPECTOR -->
+    <!-- ========================================================= -->
+    <div id="design-tokens-modal" role="dialog" aria-modal="true" aria-labelledby="tokens-modal-title" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+        <div class="figma-card rounded-figma-xl max-w-2xl w-full p-6 space-y-5 border border-white/[0.12] max-h-[88vh] flex flex-col">
+            <div class="flex items-center justify-between shrink-0">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-figma-sm bg-amber-500/15 text-amber-300 flex items-center justify-center border border-amber-400/25" aria-hidden="true">
+                        <i data-lucide="swatch-book" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h2 id="tokens-modal-title" class="font-bold text-base text-white">Figma Design System &amp; Tokens</h2>
+                        <p class="text-xs text-zinc-400">Surface layers, semantic accents, typography scale &amp; 8px auto-layout grid</p>
+                    </div>
+                </div>
+                <button type="button" data-close-modal="design-tokens-modal" class="p-1.5 rounded-figma-sm text-zinc-400 hover:text-white hover:bg-white/10 cursor-pointer" aria-label="Close Design Tokens modal">
+                    <i data-lucide="x" class="w-5 h-5" aria-hidden="true"></i>
+                </button>
+            </div>
+
+            <div class="rounded-figma-lg figma-inset p-4 flex flex-wrap items-center justify-between gap-3 shrink-0">
+                <div class="space-y-0.5">
+                    <p class="text-xs font-bold text-white">8px / 96px Auto-Layout Grid Overlay</p>
+                    <p class="text-xs text-zinc-400">Toggle spacing alignment guides directly across the live canvas</p>
+                </div>
+                <button type="button" id="toggle-grid-overlay-btn" aria-pressed="false" class="px-3.5 py-2 rounded-figma-sm text-xs font-bold bg-indigo-600 hover:bg-indigo-500 text-white transition-colors cursor-pointer tactile-press">
+                    Enable Grid Overlay
+                </button>
+            </div>
+
+            <div class="flex-1 overflow-y-auto space-y-5 pr-1 text-xs">
+                <!-- Color Swatches -->
+                <div class="space-y-2.5">
+                    <h3 class="font-mono text-[11px] font-semibold uppercase tracking-wider text-zinc-400">01 / Color &amp; Surface Tokens</h3>
+                    <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                        <div class="figma-inset rounded-figma-md p-3 flex items-center gap-3">
+                            <span class="w-8 h-8 rounded-figma-sm bg-[#0E0F12] border border-white/20 shrink-0" aria-hidden="true"></span>
+                            <div>
+                                <p class="font-bold text-white">Canvas</p>
+                                <p class="font-mono text-[11px] text-zinc-400">#0E0F12</p>
+                            </div>
+                        </div>
+                        <div class="figma-inset rounded-figma-md p-3 flex items-center gap-3">
+                            <span class="w-8 h-8 rounded-figma-sm bg-[#15171C] border border-white/20 shrink-0" aria-hidden="true"></span>
+                            <div>
+                                <p class="font-bold text-white">Frame</p>
+                                <p class="font-mono text-[11px] text-zinc-400">#15171C</p>
+                            </div>
+                        </div>
+                        <div class="figma-inset rounded-figma-md p-3 flex items-center gap-3">
+                            <span class="w-8 h-8 rounded-figma-sm bg-[#1C1F26] border border-white/20 shrink-0" aria-hidden="true"></span>
+                            <div>
+                                <p class="font-bold text-white">Elevated</p>
+                                <p class="font-mono text-[11px] text-zinc-400">#1C1F26</p>
+                            </div>
+                        </div>
+                        <div class="figma-inset rounded-figma-md p-3 flex items-center gap-3">
+                            <span class="w-8 h-8 rounded-figma-sm bg-[#6366F1] shrink-0" aria-hidden="true"></span>
+                            <div>
+                                <p class="font-bold text-white">Primary Indigo</p>
+                                <p class="font-mono text-[11px] text-zinc-400">#6366F1</p>
+                            </div>
+                        </div>
+                        <div class="figma-inset rounded-figma-md p-3 flex items-center gap-3">
+                            <span class="w-8 h-8 rounded-figma-sm bg-[#10B981] shrink-0" aria-hidden="true"></span>
+                            <div>
+                                <p class="font-bold text-white">Mastery Green</p>
+                                <p class="font-mono text-[11px] text-zinc-400">#10B981</p>
+                            </div>
+                        </div>
+                        <div class="figma-inset rounded-figma-md p-3 flex items-center gap-3">
+                            <span class="w-8 h-8 rounded-figma-sm bg-[#F59E0B] shrink-0" aria-hidden="true"></span>
+                            <div>
+                                <p class="font-bold text-white">Recap Amber</p>
+                                <p class="font-mono text-[11px] text-zinc-400">#F59E0B</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Typography & Radii Tokens -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div class="figma-inset rounded-figma-md p-3.5 space-y-1.5">
+                        <h3 class="font-mono text-[11px] font-semibold uppercase tracking-wider text-zinc-400">02 / Typography</h3>
+                        <p class="text-sm font-bold text-white">Plus Jakarta Sans <span class="font-normal text-zinc-400">(Display &amp; UI)</span></p>
+                        <p class="font-mono text-xs text-indigo-300">JetBrains Mono <span class="font-sans text-zinc-400">(Specs &amp; Counters)</span></p>
+                    </div>
+                    <div class="figma-inset rounded-figma-md p-3.5 space-y-1.5">
+                        <h3 class="font-mono text-[11px] font-semibold uppercase tracking-wider text-zinc-400">03 / Radii &amp; Spacing</h3>
+                        <p class="font-mono text-xs text-zinc-200">Radii: 10px / 14px / 20px / 24px</p>
+                        <p class="font-mono text-xs text-zinc-200">Rhythm: 8px &middot; 16px &middot; 24px</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- MODULAR APPLICATION ARCHITECTURE                          -->
+    <!-- ========================================================= -->
+    <script>
+        "use strict";
+
+        /**
+         * 1. CONFIG MODULE
+         * Centralized constants, simplify depth profiles, and sample lecture data.
+         */
+        const Config = Object.freeze({
+            MODEL: "gemini-3-flash-preview",
+            API_BASE: "https://generativelanguage.googleapis.com/v1beta/models",
+            STORAGE_KEYS: {
+                API_KEY: "tubemind_gemini_api_key",
+                CACHE_PREFIX: "tubemind_cache_v1_"
+            },
+            LIMITS: {
+                MAX_TRANSCRIPT_CHARS: 28000,
+                MAX_CHAT_HISTORY: 8,
+                CAPTION_TIMEOUT_MS: 5500
+            },
+            SIMPLIFY_LEVELS: {
+                eli12: {
+                    badge: "Like I'm 12 Mode",
+                    shortName: "Like I'm 12",
+                    instruction: "Explain everything like you are talking to a curious 12-year-old. Zero unexplained academic jargon. Use friendly everyday analogies (sports, cooking, games). Keep sentences short and clear."
+                },
+                plain: {
+                    badge: "Plain English Mode",
+                    shortName: "Plain English",
+                    instruction: "Explain in crisp, jargon-light Plain English. Keep paragraphs short (2-3 sentences max), highlight key terms, translate technical buzzwords immediately, and include practical examples."
+                },
+                exam: {
+                    badge: "Exam Ready Mode",
+                    shortName: "Exam Ready",
+                    instruction: "Optimize for fast exam preparation while staying clear and scannable. Include accurate terminology, crisp definitions, key distinctions, and high-yield test takeaways."
+                }
+            },
+            SAMPLE_LECTURE: {
+                videoId: "aircAruvnKk",
+                title: "Attention in Transformers, Visually Explained | Deep Learning",
+                transcript: `Transformers are the architecture behind modern large language models like GPT and Gemini. Before transformers, recurrent neural networks read text one word at a time from left to right, which made them slow and prone to forgetting earlier context in long paragraphs.
+
+The core breakthrough of the transformer is the Self-Attention mechanism, introduced in the 2017 paper "Attention Is All You Need". Self-attention lets every word (or token) in a sentence look directly at every other word at the same time to figure out which words are most relevant to its meaning.
+
+Consider the word "bank" in two sentences: "I deposited cash at the bank" versus "I sat by the river bank." By itself, the word embedding for "bank" is identical. Attention allows the word "bank" to attend to "deposited" and "cash" in the first sentence, shifting its internal vector representation toward a financial institution, while attending to "river" in the second sentence shifts it toward geography.
+
+How does attention calculate this mathematically? Every token creates three vectors using learned weight matrices:
+1. Query (Q): What am I looking for in other words?
+2. Key (K): What information do I contain that others might look for?
+3. Value (V): What actual meaning should I pass along if selected?
+
+To compute attention scores, we take the dot product of a word's Query vector with every other word's Key vector. High dot products mean strong relevance. We divide by the square root of the key dimension (scaling) to keep gradients stable, then apply Softmax so the attention weights turn into clean probabilities adding up to 1. Finally, we multiply those probabilities by each word's Value vectors and sum them up.
+
+In practice, transformers run Multi-Head Attention—meaning several attention heads operate in parallel. One head might track grammar (who did what to whom), another tracks adjectives modifying nouns, and another tracks pronoun references like what "it" refers to. Between attention layers, Feed-Forward Neural Networks process each token independently, and Positional Encodings inject word order since attention itself processes all tokens simultaneously.`
+            }
+        });
+
+        /**
+         * 2. SECURITY UTILS MODULE
+         * Enforces strict XSS escaping, safe Markdown-to-DOM rendering, URL allowlisting,
+         * and session-scoped API key management.
+         */
+        const SecurityUtils = {
+            /** Escapes HTML special characters to neutralize XSS vectors. */
+            escapeHtml(raw) {
+                if (raw === null || raw === undefined) return "";
+                return String(raw)
+                    .replace(/&/g, "&amp;")
+                    .replace(/</g, "&lt;")
+                    .replace(/>/g, "&gt;")
+                    .replace(/"/g, "&quot;")
+                    .replace(/'/g, "&#039;");
+            },
+
+            /** Sanitizes untrusted text length and strips control characters. */
+            sanitizeTextInput(text, maxLen = Config.LIMITS.MAX_TRANSCRIPT_CHARS) {
+                if (typeof text !== "string") return "";
+                return text.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "").trim().slice(0, maxLen);
+            },
+
+            /**
+             * Strictly validates YouTube URLs and returns an 11-character alphanumeric Video ID,
+             * rejecting javascript:, data:, or non-YouTube domains.
+             */
+            extractSafeYouTubeId(input) {
+                if (typeof input !== "string") return null;
+                const trimmed = input.trim();
+                if (!trimmed) return null;
+
+                if (/^[a-zA-Z0-9_-]{11}$/.test(trimmed)) {
+                    return trimmed;
+                }
+
+                try {
+                    const parsed = new URL(trimmed);
+                    if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
+                        return null;
+                    }
+                    const host = parsed.hostname.replace(/^www\./, "").toLowerCase();
+                    const allowedHosts = ["youtube.com", "m.youtube.com", "youtu.be", "youtube-nocookie.com"];
+                    if (!allowedHosts.includes(host)) {
+                        return null;
+                    }
+
+                    let candidateId = null;
+                    if (host === "youtu.be") {
+                        candidateId = parsed.pathname.split("/").filter(Boolean)[0] || null;
+                    } else if (parsed.pathname === "/watch") {
+                        candidateId = parsed.searchParams.get("v");
+                    } else if (
+                        parsed.pathname.startsWith("/embed/") ||
+                        parsed.pathname.startsWith("/shorts/") ||
+                        parsed.pathname.startsWith("/live/")
+                    ) {
+                        candidateId = parsed.pathname.split("/").filter(Boolean)[1] || null;
+                    }
+
+                    return candidateId && /^[a-zA-Z0-9_-]{11}$/.test(candidateId) ? candidateId : null;
+                } catch {
+                    return null;
+                }
+            },
+
+            /**
+             * Renders basic Markdown safely via DOM APIs (zero raw HTML injection).
+             * Supports H2, H3, blockquotes, unordered lists, and **bold** spans.
+             */
+            renderSafeMarkdownToElement(markdownText, targetContainer) {
+                targetContainer.textContent = "";
+                const safeText = this.sanitizeTextInput(markdownText, 40000);
+                const lines = safeText.split(/\r?\n/);
+                let currentUl = null;
+
+                const appendInlineFormatted = (parentEl, lineText) => {
+                    const parts = lineText.split(/(\*\*[^*]+\*\*)/g);
+                    for (const part of parts) {
+                        if (part.startsWith("**") && part.endsWith("**") && part.length > 4) {
+                            const strong = document.createElement("strong");
+                            strong.textContent = part.slice(2, -2);
+                            parentEl.appendChild(strong);
+                        } else if (part) {
+                            parentEl.appendChild(document.createTextNode(part));
+                        }
+                    }
+                };
+
+                for (const rawLine of lines) {
+                    const line = rawLine.trim();
+                    if (!line) {
+                        currentUl = null;
+                        continue;
+                    }
+
+                    if (line.startsWith("### ")) {
+                        currentUl = null;
+                        const h3 = document.createElement("h3");
+                        appendInlineFormatted(h3, line.slice(4));
+                        targetContainer.appendChild(h3);
+                    } else if (line.startsWith("## ") || line.startsWith("# ")) {
+                        currentUl = null;
+                        const h2 = document.createElement("h2");
+                        appendInlineFormatted(h2, line.replace(/^#+\s+/, ""));
+                        targetContainer.appendChild(h2);
+                    } else if (line.startsWith("> ")) {
+                        currentUl = null;
+                        const bq = document.createElement("blockquote");
+                        appendInlineFormatted(bq, line.slice(2));
+                        targetContainer.appendChild(bq);
+                    } else if (/^[-*•]\s+/.test(line)) {
+                        if (!currentUl) {
+                            currentUl = document.createElement("ul");
+                            targetContainer.appendChild(currentUl);
+                        }
+                        const li = document.createElement("li");
+                        appendInlineFormatted(li, line.replace(/^[-*•]\s+/, ""));
+                        currentUl.appendChild(li);
+                    } else {
+                        currentUl = null;
+                        const p = document.createElement("p");
+                        appendInlineFormatted(p, line);
+                        targetContainer.appendChild(p);
+                    }
+                }
+            },
+
+            getApiKey() {
+                try {
+                    return sessionStorage.getItem(Config.STORAGE_KEYS.API_KEY) || "";
+                } catch {
+                    return "";
+                }
+            },
+
+            setApiKey(key) {
+                try {
+                    const clean = String(key || "").trim();
+                    if (clean) {
+                        sessionStorage.setItem(Config.STORAGE_KEYS.API_KEY, clean);
+                    } else {
+                        sessionStorage.removeItem(Config.STORAGE_KEYS.API_KEY);
+                    }
+                } catch {
+                    // Ignore storage restrictions
+                }
+            }
+        };
+
+        /**
+         * 3. STORAGE CACHE MODULE
+         * Two-tier (in-memory Map + sessionStorage) cache keyed by (sourceHash + simplifyLevel)
+         * to prevent redundant API calls when switching depths or revisiting videos.
+         */
+        const StorageCache = {
+            memory: new Map(),
+
+            computeKey(sourceIdentifier, level) {
+                let hash = 0;
+                const input = `${level}::${sourceIdentifier.slice(0, 1500)}`;
+                for (let i = 0; i < input.length; i++) {
+                    hash = ((hash << 5) - hash + input.charCodeAt(i)) | 0;
+                }
+                return `${Config.STORAGE_KEYS.CACHE_PREFIX}${level}_${Math.abs(hash)}`;
+            },
+
+            get(key) {
+                if (this.memory.has(key)) {
+                    return this.memory.get(key);
+                }
+                try {
+                    const raw = sessionStorage.getItem(key);
+                    if (raw) {
+                        const parsed = JSON.parse(raw);
+                        this.memory.set(key, parsed);
+                        return parsed;
+                    }
+                } catch {
+                    // Ignore parse/storage errors
+                }
+                return null;
+            },
+
+            set(key, value) {
+                this.memory.set(key, value);
+                try {
+                    sessionStorage.setItem(key, JSON.stringify(value));
+                } catch {
+                    // Ignore quota limits
+                }
+            }
+        };
+
+        /**
+         * 4. YOUTUBE EXTRACTOR MODULE
+         * Fetches video oEmbed metadata and attempts multi-endpoint caption extraction.
+         */
+        const YouTubeExtractor = {
+            async fetchMetadata(videoId) {
+                try {
+                    const oembedUrl = `https://noembed.com/embed?url=https://www.youtube.com/watch?v=${encodeURIComponent(videoId)}`;
+                    const res = await fetch(oembedUrl);
+                    if (res.ok) {
+                        const data = await res.json();
+                        if (data && data.title) {
+                            return {
+                                title: SecurityUtils.sanitizeTextInput(data.title, 180),
+                                author: SecurityUtils.sanitizeTextInput(data.author_name || "", 100)
+                            };
+                        }
+                    }
+                } catch {
+                    // Fallback handled by caller
+                }
+                return { title: `YouTube Video (${videoId})`, author: "" };
+            },
+
+            async fetchCaptions(videoId, externalSignal) {
+                const endpoints = [
+                    `https://corsproxy.io/?${encodeURIComponent(`https://www.youtube.com/api/timedtext?lang=en&v=${videoId}`)}`,
+                    `https://api.allorigins.win/raw?url=${encodeURIComponent(`https://www.youtube.com/api/timedtext?lang=en&v=${videoId}`)}`,
+                    `https://corsproxy.io/?${encodeURIComponent(`https://www.youtube.com/api/timedtext?lang=en&kind=asr&v=${videoId}`)}`
+                ];
+
+                for (const url of endpoints) {
+                    if (externalSignal?.aborted) return null;
+                    const controller = new AbortController();
+                    const timer = setTimeout(() => controller.abort(), Config.LIMITS.CAPTION_TIMEOUT_MS);
+
+                    try {
+                        const resp = await fetch(url, { signal: controller.signal });
+                        clearTimeout(timer);
+                        if (!resp.ok) continue;
+
+                        const xmlText = await resp.text();
+                        if (!xmlText || !xmlText.includes("<text")) continue;
+
+                        const doc = new DOMParser().parseFromString(xmlText, "text/xml");
+                        const nodes = Array.from(doc.querySelectorAll("text"));
+                        if (nodes.length > 0) {
+                            const transcript = nodes
+                                .map((n) => (n.textContent || "").replace(/\s+/g, " ").trim())
+                                .filter(Boolean)
+                                .join(" ");
+
+                            if (transcript.length > 80) {
+                                return SecurityUtils.sanitizeTextInput(transcript);
+                            }
+                        }
+                    } catch {
+                        clearTimeout(timer);
+                    }
+                }
+                return null;
+            }
+        };
+
+        /**
+         * 5. GEMINI SERVICE MODULE
+         * Handles structured JSON generation, quiz generation, and conversational Q&A
+         * with exponential backoff and AbortController support.
+         */
+        const GeminiService = {
+            getEndpoint() {
+                const key = SecurityUtils.getApiKey();
+                return `${Config.API_BASE}/${Config.MODEL}:generateContent?key=${encodeURIComponent(key)}`;
+            },
+
+            validateStudyKitSchema(obj) {
+                return Boolean(
+                    obj &&
+                    typeof obj.bigPicture === "string" &&
+                    Array.isArray(obj.threeThings) &&
+                    typeof obj.notesMarkdown === "string" &&
+                    Array.isArray(obj.keyTakeaways) &&
+                    Array.isArray(obj.flashcards) &&
+                    Array.isArray(obj.quiz)
+                );
+            },
+
+            async requestWithRetry(payload, signal, maxRetries = 3) {
+                let delay = 900;
+                for (let attempt = 0; attempt <= maxRetries; attempt++) {
+                    if (signal?.aborted) {
+                        throw new DOMException("Request aborted", "AbortError");
+                    }
+                    try {
+                        const res = await fetch(this.getEndpoint(), {
+                            method: "POST",
+                            headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify(payload),
+                            signal
+                        });
+
+                        if (!res.ok) {
+                            if ((res.status === 429 || res.status >= 500) && attempt < maxRetries) {
+                                await new Promise((r) => setTimeout(r, delay));
+                                delay *= 2;
+                                continue;
+                            }
+                            const errBody = await res.json().catch(() => ({}));
+                            const msg = errBody?.error?.message || `HTTP ${res.status}`;
+                            throw new Error(msg);
+                        }
+
+                        const data = await res.json();
+                        const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+                        if (!text) throw new Error("Empty response from Gemini");
+                        return text;
+                    } catch (err) {
+                        if (err.name === "AbortError" || attempt === maxRetries) throw err;
+                        await new Promise((r) => setTimeout(r, delay));
+                        delay *= 2;
+                    }
+                }
+            },
+
+            async generateStudyKit({ title, sourceText, level, isTitleFallback, signal }) {
+                const levelCfg = Config.SIMPLIFY_LEVELS[level] || Config.SIMPLIFY_LEVELS.plain;
+                const clipped = SecurityUtils.sanitizeTextInput(sourceText, Config.LIMITS.MAX_TRANSCRIPT_CHARS);
+
+                const prompt = `Create a complete structured study kit for "${title}".
+${isTitleFallback ? "Generate an accurate educational study guide based on this topic title." : "Base all facts strictly on the transcript below."}
+
+SOURCE:
+"""
+${clipped}
+"""
+
+Return JSON with:
+- "bigPicture": 1 clear sentence summarizing the core theme.
+- "threeThings": 3 objects { "title", "summary" } for a Quick 60-Second Recap.
+- "everydayAnalogy": 2-3 sentence relatable analogy explaining the central idea.
+- "whyItMatters": 1-2 sentences explaining real-world significance.
+- "notesMarkdown": Structured Markdown notes using ## headings, ### subheadings, - bullet points, **bold key terms**, and > blockquotes. Do not output raw HTML tags.
+- "keyTakeaways": 5 crisp takeaway sentences.
+- "jargonBuster": 4 to 6 objects { "term", "plainMeaning", "example" }.
+- "flashcards": 8 objects { "question", "answer" }.
+- "quiz": 5 objects { "question", "options" (4 strings), "correctIndex" (0-3), "explanation" }.`;
+
+                const payload = {
+                    contents: [{ parts: [{ text: prompt }] }],
+                    systemInstruction: {
+                        parts: [{ text: `You are TubeMind AI. Style rule: ${levelCfg.instruction}` }]
+                    },
+                    generationConfig: {
+                        responseMimeType: "application/json",
+                        responseSchema: {
+                            type: "OBJECT",
+                            properties: {
+                                bigPicture: { type: "STRING" },
+                                threeThings: {
+                                    type: "ARRAY",
+                                    items: {
+                                        type: "OBJECT",
+                                        properties: {
+                                            title: { type: "STRING" },
+                                            summary: { type: "STRING" }
+                                        },
+                                        required: ["title", "summary"]
+                                    }
+                                },
+                                everydayAnalogy: { type: "STRING" },
+                                whyItMatters: { type: "STRING" },
+                                notesMarkdown: { type: "STRING" },
+                                keyTakeaways: { type: "ARRAY", items: { type: "STRING" } },
+                                jargonBuster: {
+                                    type: "ARRAY",
+                                    items: {
+                                        type: "OBJECT",
+                                        properties: {
+                                            term: { type: "STRING" },
+                                            plainMeaning: { type: "STRING" },
+                                            example: { type: "STRING" }
+                                        },
+                                        required: ["term", "plainMeaning", "example"]
+                                    }
+                                },
+                                flashcards: {
+                                    type: "ARRAY",
+                                    items: {
+                                        type: "OBJECT",
+                                        properties: {
+                                            question: { type: "STRING" },
+                                            answer: { type: "STRING" }
+                                        },
+                                        required: ["question", "answer"]
+                                    }
+                                },
+                                quiz: {
+                                    type: "ARRAY",
+                                    items: {
+                                        type: "OBJECT",
+                                        properties: {
+                                            question: { type: "STRING" },
+                                            options: { type: "ARRAY", items: { type: "STRING" } },
+                                            correctIndex: { type: "INTEGER" },
+                                            explanation: { type: "STRING" }
+                                        },
+                                        required: ["question", "options", "correctIndex", "explanation"]
+                                    }
+                                }
+                            },
+                            required: [
+                                "bigPicture", "threeThings", "everydayAnalogy", "whyItMatters",
+                                "notesMarkdown", "keyTakeaways", "jargonBuster", "flashcards", "quiz"
+                            ]
+                        }
+                    }
+                };
+
+                const rawText = await this.requestWithRetry(payload, signal);
+                const parsed = JSON.parse(rawText);
+                if (!this.validateStudyKitSchema(parsed)) {
+                    throw new Error("Invalid study kit JSON structure");
+                }
+                return parsed;
+            },
+
+            async generateFreshQuiz({ title, sourceText, level }) {
+                const levelCfg = Config.SIMPLIFY_LEVELS[level] || Config.SIMPLIFY_LEVELS.plain;
+                const prompt = `Generate 5 new multiple-choice questions (4 options each) testing understanding of "${title}".
+Style: ${levelCfg.instruction}
+Source:
+"""
+${SecurityUtils.sanitizeTextInput(sourceText, 20000)}
+"""`;
+
+                const payload = {
+                    contents: [{ parts: [{ text: prompt }] }],
+                    generationConfig: {
+                        responseMimeType: "application/json",
+                        responseSchema: {
+                            type: "OBJECT",
+                            properties: {
+                                quiz: {
+                                    type: "ARRAY",
+                                    items: {
+                                        type: "OBJECT",
+                                        properties: {
+                                            question: { type: "STRING" },
+                                            options: { type: "ARRAY", items: { type: "STRING" } },
+                                            correctIndex: { type: "INTEGER" },
+                                            explanation: { type: "STRING" }
+                                        },
+                                        required: ["question", "options", "correctIndex", "explanation"]
+                                    }
+                                }
+                            },
+                            required: ["quiz"]
+                        }
+                    }
+                };
+
+                const rawText = await this.requestWithRetry(payload);
+                const parsed = JSON.parse(rawText);
+                return Array.isArray(parsed.quiz) ? parsed.quiz : [];
+            },
+
+            async askVideoQuestion({ title, sourceText, level, chatHistory }) {
+                const levelCfg = Config.SIMPLIFY_LEVELS[level] || Config.SIMPLIFY_LEVELS.plain;
+                const systemPrompt = `You are a helpful AI Video Tutor for "${title}".
+Style: ${levelCfg.instruction}
+Answer strictly based on the video transcript below. Use concise paragraphs, bullet points, and clear examples.
+
+TRANSCRIPT:
+"""
+${SecurityUtils.sanitizeTextInput(sourceText, 24000)}
+"""`;
+
+                const contents = chatHistory.slice(-Config.LIMITS.MAX_CHAT_HISTORY).map((m) => ({
+                    role: m.role,
+                    parts: [{ text: m.text }]
+                }));
+
+                const payload = {
+                    contents,
+                    systemInstruction: { parts: [{ text: systemPrompt }] }
+                };
+
+                return await this.requestWithRetry(payload);
+            }
+        };
+
+        /**
+         * 6. TEST RUNNER MODULE (BUILT-IN VERIFICATION SUITE)
+         * Allows judges and users to run live in-browser unit & accessibility checks.
+         */
+        const TestRunner = {
+            runAll() {
+                const results = [];
+                const assert = (category, name, passed, detail) => {
+                    results.push({ category, name, passed: Boolean(passed), detail });
+                };
+
+                // Security Tests
+                assert(
+                    "Security",
+                    "YouTube URL Allowlist & Video ID Parser",
+                    SecurityUtils.extractSafeYouTubeId("https://www.youtube.com/watch?v=aircAruvnKk") === "aircAruvnKk" &&
+                    SecurityUtils.extractSafeYouTubeId("https://youtu.be/aircAruvnKk?t=42") === "aircAruvnKk" &&
+                    SecurityUtils.extractSafeYouTubeId("javascript:alert(1)") === null &&
+                    SecurityUtils.extractSafeYouTubeId("https://evil.example.com/watch?v=aircAruvnKk") === null,
+                    "Accepts valid YouTube formats and blocks non-YouTube / javascript: URLs."
+                );
+
+                const xssPayload = `<img src=x onerror="alert('xss')"><script>evil()<\/script>`;
+                const escaped = SecurityUtils.escapeHtml(xssPayload);
+                assert(
+                    "Security",
+                    "XSS HTML Entity Sanitization",
+                    !escaped.includes("<script>") && !escaped.includes("<img") && escaped.includes("&lt;script&gt;"),
+                    "Neutralizes script and event-handler injection payloads."
+                );
+
+                const sandboxDiv = document.createElement("div");
+                SecurityUtils.renderSafeMarkdownToElement("## Heading\n- **Bold** item\n<script>alert(1)<\/script>", sandboxDiv);
+                assert(
+                    "Security",
+                    "Safe DOM Markdown Renderer",
+                    sandboxDiv.querySelectorAll("script").length === 0 && sandboxDiv.querySelector("h2")?.textContent === "Heading",
+                    "Builds DOM nodes via createElement/textContent with zero executable scripts."
+                );
+
+                // Efficiency & Caching Tests
+                const cacheKey = StorageCache.computeKey("test_video_123", "plain");
+                StorageCache.set(cacheKey, { ok: true });
+                const cacheHit = StorageCache.get(cacheKey);
+                assert(
+                    "Efficiency",
+                    "Two-Tier Study Kit Cache Hit/Miss",
+                    cacheHit && cacheHit.ok === true,
+                    "Caches generated study kits by (content hash + simplify level) to save API calls."
+                );
+
+                // Schema Validation Test
+                const validSample = {
+                    bigPicture: "Summary",
+                    threeThings: [{ title: "A", summary: "B" }],
+                    notesMarkdown: "## Notes",
+                    keyTakeaways: ["Point 1"],
+                    flashcards: [{ question: "Q", answer: "A" }],
+                    quiz: [{ question: "Q", options: ["1", "2", "3", "4"], correctIndex: 0, explanation: "E" }]
+                };
+                assert(
+                    "Code Quality",
+                    "AI JSON Schema Validator",
+                    GeminiService.validateStudyKitSchema(validSample) === true &&
+                    GeminiService.validateStudyKitSchema({ invalid: true }) === false,
+                    "Validates structured Gemini responses before rendering UI."
+                );
+
+                // Accessibility Audit
+                const hasMain = Boolean(document.querySelector("main#main-content"));
+                const hasHeader = Boolean(document.querySelector("header"));
+                const hasLiveRegion = Boolean(document.querySelector("[aria-live]"));
+                const tabCount = document.querySelectorAll('[role="tab"]').length;
+                assert(
+                    "Accessibility",
+                    "WCAG Landmarks, ARIA Tabs & Live Regions",
+                    hasMain && hasHeader && hasLiveRegion && tabCount >= 7,
+                    `Verified <header>, <main>, aria-live regions, and ${tabCount} ARIA-compliant tabs.`
+                );
+
+                return results;
+            }
+        };
+
+        /**
+         * 7. STUDY RENDERER & APP CONTROLLER
+         * Manages state transitions, DOM updates, keyboard navigation, and user events.
+         */
+        const AppController = {
+            state: {
+                currentView: "landing",
+                inputMode: "youtube",
+                simplifyLevel: "plain",
+                videoId: null,
+                videoTitle: "",
+                sourceText: "",
+                isTitleFallback: false,
+                fromCache: false,
+                activeAbortController: null,
+                studyKit: {
+                    bigPicture: "",
+                    threeThings: [],
+                    everydayAnalogy: "",
+                    whyItMatters: "",
+                    notesMarkdown: "",
+                    keyTakeaways: [],
+                    jargonBuster: [],
+                    flashcards: [],
+                    quiz: []
+                },
+                flashcardsUI: {
+                    index: 0,
+                    isFlipped: false,
+                    onlyUnmastered: false
+                },
+                chatHistory: []
+            },
+
+            init() {
+                this.bindEvents();
+                this.syncSimplifyLevelUI();
+                this.syncApiKeyStatus();
+                if (window.lucide) window.lucide.createIcons();
+            },
+
+            announce(message) {
+                const el = document.getElementById("sr-announcer");
+                if (el) {
+                    el.textContent = "";
+                    requestAnimationFrame(() => {
+                        el.textContent = message;
+                    });
+                }
+            },
+
+            showToast(message, type = "info") {
+                const container = document.getElementById("toast-container");
+                const toast = document.createElement("div");
+
+                const styles = {
+                    success: "bg-emerald-950/95 border-emerald-400/40 text-emerald-100",
+                    error: "bg-rose-950/95 border-rose-400/40 text-rose-100",
+                    info: "bg-surface-900/95 border-indigo-400/40 text-zinc-100"
+                };
+                const icons = {
+                    success: "check-circle-2",
+                    error: "alert-circle",
+                    info: "sparkles"
+                };
+
+                toast.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-2xl border backdrop-blur-md shadow-xl text-xs font-medium transition-all duration-300 ${styles[type] || styles.info}`;
+                toast.innerHTML = `<i data-lucide="${icons[type] || icons.info}" class="w-4 h-4 shrink-0" aria-hidden="true"></i><span>${SecurityUtils.escapeHtml(message)}</span>`;
+
+                container.appendChild(toast);
+                if (window.lucide) window.lucide.createIcons({ nodes: [toast] });
+                this.announce(message);
+
+                setTimeout(() => {
+                    toast.style.opacity = "0";
+                    setTimeout(() => toast.remove(), 280);
+                }, 3400);
+            },
+
+            setView(viewName) {
+                this.state.currentView = viewName;
+                document.getElementById("view-landing").classList.toggle("hidden", viewName !== "landing");
+                document.getElementById("view-loading").classList.toggle("hidden", viewName !== "loading");
+                document.getElementById("view-workspace").classList.toggle("hidden", viewName !== "workspace");
+
+                const inWorkspace = viewName === "workspace";
+                document.getElementById("header-reset-btn").classList.toggle("hidden", !inWorkspace);
+                const pill = document.getElementById("header-video-pill");
+                pill.classList.toggle("hidden", !inWorkspace);
+                if (inWorkspace) pill.classList.add("md:flex");
+            },
+
+            syncApiKeyStatus() {
+                const hasKey = Boolean(SecurityUtils.getApiKey());
+                const label = document.getElementById("api-key-status-label");
+                if (label) {
+                    label.textContent = hasKey ? "Key Saved" : "API Key";
+                }
+            },
+
+            syncSimplifyLevelUI() {
+                const current = this.state.simplifyLevel;
+                document.querySelectorAll("[data-level-btn]").forEach((btn) => {
+                    const selected = btn.getAttribute("data-level-btn") === current;
+                    btn.setAttribute("aria-pressed", String(selected));
+                    if (btn.closest(".md\\:hidden")) {
+                        btn.className = selected
+                            ? "py-1.5 rounded-xl text-xs font-semibold bg-indigo-600 text-white cursor-pointer"
+                            : "py-1.5 rounded-xl text-xs font-semibold text-zinc-300 cursor-pointer";
+                    } else {
+                        btn.className = selected
+                            ? "px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white shadow-sm transition-all cursor-pointer"
+                            : "px-2.5 py-1.5 rounded-lg text-xs font-semibold text-zinc-300 hover:text-white transition-all cursor-pointer";
+                    }
+                });
+
+                document.querySelectorAll("[data-level-card]").forEach((card) => {
+                    const selected = card.getAttribute("data-level-card") === current;
+                    card.setAttribute("aria-pressed", String(selected));
+                    const dot = card.querySelector(".level-dot");
+                    card.className = selected
+                        ? "text-left p-3.5 rounded-2xl bg-indigo-500/15 border-2 border-indigo-400 transition-all cursor-pointer"
+                        : "text-left p-3.5 rounded-2xl bg-surface-950/95 border border-white/10 hover:border-indigo-400/60 transition-all cursor-pointer";
+                    if (dot) {
+                        dot.className = selected
+                            ? "level-dot w-2.5 h-2.5 rounded-full bg-indigo-400"
+                            : "level-dot w-2.5 h-2.5 rounded-full bg-zinc-600";
+                    }
+                });
+            },
+
+            async setSimplifyLevel(level) {
+                if (!Config.SIMPLIFY_LEVELS[level]) return;
+                const changed = this.state.simplifyLevel !== level;
+                this.state.simplifyLevel = level;
+                this.syncSimplifyLevelUI();
+
+                if (changed && this.state.currentView === "workspace" && this.state.sourceText) {
+                    await this.generateAndRenderStudyKit();
+                }
+            },
+
+            switchInputMode(mode) {
+                this.state.inputMode = mode;
+                const ytTab = document.getElementById("mode-tab-youtube");
+                const manualTab = document.getElementById("mode-tab-manual");
+                const isYt = mode === "youtube";
+
+                ytTab.setAttribute("aria-selected", String(isYt));
+                manualTab.setAttribute("aria-selected", String(!isYt));
+
+                ytTab.className = isYt
+                    ? "flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-xs sm:text-sm font-semibold bg-indigo-600 text-white shadow-sm transition-all cursor-pointer"
+                    : "flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-xs sm:text-sm font-semibold text-zinc-300 hover:text-white transition-all cursor-pointer";
+                manualTab.className = !isYt
+                    ? "flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-xs sm:text-sm font-semibold bg-indigo-600 text-white shadow-sm transition-all cursor-pointer"
+                    : "flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-xs sm:text-sm font-semibold text-zinc-300 hover:text-white transition-all cursor-pointer";
+
+                document.getElementById("input-panel-youtube").classList.toggle("hidden", !isYt);
+                document.getElementById("input-panel-manual").classList.toggle("hidden", isYt);
+            },
+
+            async handleUrlInput(rawVal) {
+                const videoId = SecurityUtils.extractSafeYouTubeId(rawVal);
+                const preview = document.getElementById("yt-live-preview");
+                const hint = document.getElementById("url-validation-hint");
+                document.getElementById("caption-fallback-banner").classList.add("hidden");
+
+                if (!videoId) {
+                    this.state.videoId = null;
+                    preview.classList.add("hidden");
+                    hint.textContent = rawVal.trim()
+                        ? "Enter a valid youtube.com or youtu.be URL."
+                        : "Supports standard watch links, youtu.be short links, Shorts, and Live URLs.";
+                    hint.className = rawVal.trim() ? "text-xs text-amber-300" : "text-xs text-zinc-400";
+                    return;
+                }
+
+                hint.textContent = `Verified Video ID: ${videoId}`;
+                hint.className = "text-xs text-emerald-300";
+                this.state.videoId = videoId;
+                preview.classList.remove("hidden");
+
+                const thumbImg = document.getElementById("yt-preview-thumb");
+                thumbImg.src = `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`;
+                document.getElementById("yt-preview-title").textContent = "Fetching video title...";
+                document.getElementById("yt-preview-author").textContent = `ID: ${videoId}`;
+
+                const meta = await YouTubeExtractor.fetchMetadata(videoId);
+                this.state.videoTitle = meta.title;
+                document.getElementById("yt-preview-title").textContent = meta.title;
+                document.getElementById("yt-preview-author").textContent = meta.author ? `Channel: ${meta.author}` : "Ready for AI analysis";
+                document.getElementById("manual-title-input").value = meta.title;
+            },
+
+            updateLoadingStep(stepNum, headingText) {
+                if (headingText) {
+                    document.getElementById("loading-heading").textContent = headingText;
+                }
+                for (let i = 1; i <= 3; i++) {
+                    const el = document.getElementById(`step-${i}`);
+                    if (!el) continue;
+                    const label = el.querySelector("span").textContent;
+                    if (i < stepNum) {
+                        el.className = "flex items-center gap-3 text-emerald-300 font-medium";
+                        el.innerHTML = `<i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400" aria-hidden="true"></i><span>${SecurityUtils.escapeHtml(label)}</span>`;
+                    } else if (i === stepNum) {
+                        el.className = "flex items-center gap-3 text-indigo-200 font-medium";
+                        el.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin text-indigo-300" aria-hidden="true"></i><span>${SecurityUtils.escapeHtml(label)}</span>`;
+                    } else {
+                        el.className = "flex items-center gap-3 text-zinc-400";
+                        el.innerHTML = `<i data-lucide="circle" class="w-4 h-4" aria-hidden="true"></i><span>${SecurityUtils.escapeHtml(label)}</span>`;
+                    }
+                }
+                if (window.lucide) window.lucide.createIcons();
+            },
+
+            async startGenerationFlow() {
+                if (this.state.inputMode === "manual") {
+                    const title = SecurityUtils.sanitizeTextInput(document.getElementById("manual-title-input").value, 180) || "Custom Study Session";
+                    const text = SecurityUtils.sanitizeTextInput(document.getElementById("manual-transcript-input").value);
+                    if (text.length < 40) {
+                        this.showToast("Please paste at least 40 characters of transcript or notes.", "error");
+                        return;
+                    }
+                    this.state.videoTitle = title;
+                    this.state.sourceText = text;
+                    this.state.isTitleFallback = false;
+                    await this.generateAndRenderStudyKit();
+                    return;
+                }
+
+                const rawUrl = document.getElementById("youtube-url-input").value;
+                const videoId = SecurityUtils.extractSafeYouTubeId(rawUrl);
+                if (!videoId) {
+                    this.showToast("Please enter a valid YouTube link first.", "error");
+                    return;
+                }
+
+                this.state.videoId = videoId;
+                if (!this.state.videoTitle) {
+                    const meta = await YouTubeExtractor.fetchMetadata(videoId);
+                    this.state.videoTitle = meta.title;
+                }
+
+                if (this.state.activeAbortController) {
+                    this.state.activeAbortController.abort();
+                }
+                this.state.activeAbortController = new AbortController();
+
+                this.setView("loading");
+                this.updateLoadingStep(1, "Extracting YouTube captions...");
+
+                const captions = await YouTubeExtractor.fetchCaptions(videoId, this.state.activeAbortController.signal);
+                if (captions) {
+                    this.state.sourceText = captions;
+                    this.state.isTitleFallback = false;
+                    await this.generateAndRenderStudyKit();
+                } else {
+                    this.setView("landing");
+                    document.getElementById("caption-fallback-banner").classList.remove("hidden");
+                    this.showToast("Auto-captions unavailable — paste transcript or generate from title.", "info");
+                }
+            },
+
+            async generateAndRenderStudyKit() {
+                const level = this.state.simplifyLevel;
+                const levelCfg = Config.SIMPLIFY_LEVELS[level];
+                const sourceIdentifier = this.state.videoId || this.state.sourceText;
+                const cacheKey = StorageCache.computeKey(sourceIdentifier, level);
+
+                // Check two-tier cache first for zero-latency switching
+                const cached = StorageCache.get(cacheKey);
+                if (cached && GeminiService.validateStudyKitSchema(cached)) {
+                    this.applyStudyKitData(cached, true);
+                    this.renderWorkspace();
+                    this.showToast(`Loaded cached ${levelCfg.shortName} study kit!`, "success");
+                    return;
+                }
+
+                if (this.state.activeAbortController) {
+                    this.state.activeAbortController.abort();
+                }
+                const controller = new AbortController();
+                this.state.activeAbortController = controller;
+
+                this.setView("loading");
+                this.updateLoadingStep(1, `Building ${levelCfg.shortName} study kit...`);
+                const t1 = setTimeout(() => this.updateLoadingStep(2), 1200);
+                const t2 = setTimeout(() => this.updateLoadingStep(3), 2600);
+
+                try {
+                    const kit = await GeminiService.generateStudyKit({
+                        title: this.state.videoTitle,
+                        sourceText: this.state.sourceText,
+                        level,
+                        isTitleFallback: this.state.isTitleFallback,
+                        signal: controller.signal
+                    });
+
+                    clearTimeout(t1);
+                    clearTimeout(t2);
+                    StorageCache.set(cacheKey, kit);
+                    this.applyStudyKitData(kit, false);
+                    this.renderWorkspace();
+                    this.showToast(`Study kit ready (${levelCfg.shortName})!`, "success");
+                } catch (err) {
+                    clearTimeout(t1);
+                    clearTimeout(t2);
+                    if (err.name === "AbortError") {
+                        this.setView("landing");
+                        this.showToast("Generation cancelled.", "info");
+                        return;
+                    }
+                    this.setView("landing");
+                    const needsKey = String(err.message || "").includes("400") || String(err.message || "").includes("403") || String(err.message || "").includes("API key");
+                    if (needsKey) {
+                        this.showToast("Please add your Gemini API Key in settings to generate.", "error");
+                        this.openModal("api-key-modal");
+                    } else {
+                        this.showToast(`AI request failed: ${err.message}`, "error");
+                    }
+                }
+            },
+
+            applyStudyKitData(kit, fromCache) {
+                this.state.fromCache = fromCache;
+                this.state.studyKit = {
+                    bigPicture: kit.bigPicture || "",
+                    threeThings: kit.threeThings || [],
+                    everydayAnalogy: kit.everydayAnalogy || "",
+                    whyItMatters: kit.whyItMatters || "",
+                    notesMarkdown: kit.notesMarkdown || "",
+                    keyTakeaways: kit.keyTakeaways || [],
+                    jargonBuster: kit.jargonBuster || [],
+                    flashcards: (kit.flashcards || []).map((c) => ({ ...c, mastered: false })),
+                    quiz: (kit.quiz || []).map((q) => ({ ...q, userSelected: null }))
+                };
+                this.state.flashcardsUI = { index: 0, isFlipped: false, onlyUnmastered: false };
+                this.state.chatHistory = [];
+            },
+
+            renderWorkspace() {
+                this.setView("workspace");
+                const levelCfg = Config.SIMPLIFY_LEVELS[this.state.simplifyLevel];
+
+                document.getElementById("header-video-title").textContent = this.state.videoTitle;
+                document.getElementById("workspace-mode-badge").textContent = levelCfg.badge;
+                document.getElementById("cache-hit-badge").classList.toggle("hidden", !this.state.fromCache);
+
+                document.getElementById("recap-big-picture").textContent = this.state.studyKit.bigPicture;
+                document.getElementById("recap-analogy-text").textContent = this.state.studyKit.everydayAnalogy;
+
+                // 3 Must-Know Concepts
+                const threeGrid = document.getElementById("recap-three-things");
+                threeGrid.textContent = "";
+                (this.state.studyKit.threeThings || []).slice(0, 3).forEach((item, idx) => {
+                    const card = document.createElement("div");
+                    card.className = "rounded-2xl bg-surface-950/95 border border-white/10 p-4 space-y-1.5";
+                    card.innerHTML = `
+                        <div class="flex items-center gap-2">
+                            <span class="w-5 h-5 rounded-md bg-indigo-600 text-white text-xs font-bold flex items-center justify-center shrink-0">${idx + 1}</span>
+                            <h3 class="font-bold text-xs sm:text-sm text-white line-clamp-1">${SecurityUtils.escapeHtml(item.title)}</h3>
+                        </div>
+                        <p class="text-xs text-zinc-300 leading-relaxed pl-7">${SecurityUtils.escapeHtml(item.summary)}</p>
+                    `;
+                    threeGrid.appendChild(card);
+                });
+
+                // Lazy Video Embed Facade
+                const facade = document.getElementById("video-lazy-facade");
+                const iframe = document.getElementById("youtube-player-iframe");
+                const manualBox = document.getElementById("manual-source-placeholder");
+
+                iframe.src = "";
+                iframe.classList.add("hidden");
+
+                if (this.state.videoId) {
+                    document.getElementById("video-facade-thumb").src = `https://i.ytimg.com/vi/${this.state.videoId}/hqdefault.jpg`;
+                    facade.classList.remove("hidden");
+                    manualBox.classList.add("hidden");
+                } else {
+                    facade.classList.add("hidden");
+                    manualBox.classList.remove("hidden");
+                }
+
+                document.getElementById("workspace-video-title").textContent = this.state.videoTitle;
+                const wordCount = this.state.sourceText.split(/\s+/).filter(Boolean).length;
+                document.getElementById("workspace-source-meta").textContent = this.state.isTitleFallback
+                    ? "Topic-based AI study guide"
+                    : `${wordCount.toLocaleString()} words analyzed`;
+                document.getElementById("transcript-drawer-body").textContent = this.state.sourceText;
+
+                // Tab 1: Structured Notes (XSS-safe DOM renderer)
+                document.getElementById("notes-why-it-matters").textContent = this.state.studyKit.whyItMatters;
+                const notesBody = document.getElementById("notes-markdown-body");
+                SecurityUtils.renderSafeMarkdownToElement(this.state.studyKit.notesMarkdown, notesBody);
+
+                // Tab 2: Takeaways & Glossary
+                this.renderTakeawaysAndGlossary();
+
+                // Tab 3: Flashcards
+                this.renderFlashcard();
+
+                // Tab 4: Quiz
+                this.renderQuiz();
+
+                // Tab 5: Chat
+                this.initChat();
+
+                if (window.lucide) window.lucide.createIcons();
+            },
+
+            renderTakeawaysAndGlossary() {
+                const list = document.getElementById("takeaways-numbered-list");
+                list.textContent = "";
+                (this.state.studyKit.keyTakeaways || []).forEach((pt, idx) => {
+                    const li = document.createElement("li");
+                    li.className = "flex items-start gap-3 p-3.5 rounded-2xl bg-surface-950/95 border border-white/10";
+                    li.innerHTML = `
+                        <span class="w-6 h-6 rounded-lg bg-indigo-500/20 text-indigo-200 border border-indigo-400/30 text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">${idx + 1}</span>
+                        <span class="text-xs sm:text-sm text-zinc-100 leading-relaxed">${SecurityUtils.escapeHtml(pt)}</span>
+                    `;
+                    list.appendChild(li);
+                });
+
+                const grid = document.getElementById("jargon-buster-grid");
+                grid.textContent = "";
+                (this.state.studyKit.jargonBuster || []).forEach((item) => {
+                    const box = document.createElement("div");
+                    box.className = "rounded-2xl bg-surface-950/95 border border-white/10 p-4 space-y-2";
+                    box.innerHTML = `
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="font-bold text-sm text-white">${SecurityUtils.escapeHtml(item.term)}</span>
+                            <span class="text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-violet-500/20 text-violet-200 border border-violet-400/30">Plain Words</span>
+                        </div>
+                        <p class="text-xs text-zinc-200 leading-relaxed">${SecurityUtils.escapeHtml(item.plainMeaning)}</p>
+                        <div class="rounded-xl bg-indigo-500/15 border border-indigo-400/20 px-3 py-2 text-xs text-indigo-100">
+                            <strong class="text-indigo-200">Example:</strong> ${SecurityUtils.escapeHtml(item.example)}
+                        </div>
+                    `;
+                    grid.appendChild(box);
+                });
+            },
+
+            getActiveDeck() {
+                const all = this.state.studyKit.flashcards || [];
+                if (!this.state.flashcardsUI.onlyUnmastered) return all;
+                const unmastered = all.filter((c) => !c.mastered);
+                return unmastered.length > 0 ? unmastered : all;
+            },
+
+            renderFlashcard() {
+                const all = this.state.studyKit.flashcards || [];
+                const masteredCount = all.filter((c) => c.mastered).length;
+                const pct = all.length ? Math.round((masteredCount / all.length) * 100) : 0;
+
+                document.getElementById("mastery-summary-pill").textContent = `${masteredCount}/${all.length} Flashcards Mastered`;
+                document.getElementById("fc-mastery-label").textContent = `${pct}% Mastered`;
+                document.getElementById("fc-progress-bar").style.width = `${pct}%`;
+                document.getElementById("fc-progressbar").setAttribute("aria-valuenow", String(pct));
+
+                const deck = this.getActiveDeck();
+                if (!deck.length) return;
+
+                if (this.state.flashcardsUI.index >= deck.length) {
+                    this.state.flashcardsUI.index = 0;
+                }
+                const card = deck[this.state.flashcardsUI.index];
+
+                document.getElementById("fc-counter-label").textContent = `Card ${this.state.flashcardsUI.index + 1} of ${deck.length}`;
+                document.getElementById("fc-front-text").textContent = card.question;
+                document.getElementById("fc-back-text").textContent = card.answer;
+
+                const badge = document.getElementById("fc-status-badge");
+                badge.textContent = card.mastered ? "Mastered" : "Needs Review";
+                badge.className = card.mastered ? "text-xs font-semibold text-emerald-300" : "text-xs font-semibold text-amber-300";
+
+                const inner = document.getElementById("flashcard-3d-inner");
+                inner.classList.toggle("rotate-y-180", this.state.flashcardsUI.isFlipped);
+            },
+
+            flipFlashcard() {
+                this.state.flashcardsUI.isFlipped = !this.state.flashcardsUI.isFlipped;
+                const inner = document.getElementById("flashcard-3d-inner");
+                inner.classList.toggle("rotate-y-180", this.state.flashcardsUI.isFlipped);
+                const deck = this.getActiveDeck();
+                const card = deck[this.state.flashcardsUI.index];
+                if (card) {
+                    this.announce(this.state.flashcardsUI.isFlipped ? `Answer: ${card.answer}` : `Question: ${card.question}`);
+                }
+            },
+
+            stepFlashcard(delta) {
+                const deck = this.getActiveDeck();
+                if (!deck.length) return;
+                this.state.flashcardsUI.isFlipped = false;
+                this.state.flashcardsUI.index = (this.state.flashcardsUI.index + delta + deck.length) % deck.length;
+                this.renderFlashcard();
+            },
+
+            renderQuiz() {
+                const container = document.getElementById("quiz-questions-list");
+                const quiz = this.state.studyKit.quiz || [];
+                const letters = ["A", "B", "C", "D"];
+                container.textContent = "";
+
+                quiz.forEach((q, qIdx) => {
+                    const answered = q.userSelected !== null;
+                    const card = document.createElement("div");
+                    card.className = "glass-card rounded-3xl p-5 sm:p-6 space-y-3.5";
+
+                    const header = document.createElement("div");
+                    header.className = "flex items-start gap-3";
+                    header.innerHTML = `
+                        <span class="px-2.5 py-1 rounded-lg bg-indigo-500/20 text-indigo-200 text-xs font-bold shrink-0">Q${qIdx + 1}</span>
+                        <h4 class="font-bold text-sm sm:text-base text-white leading-snug">${SecurityUtils.escapeHtml(q.question)}</h4>
+                    `;
+                    card.appendChild(header);
+
+                    const optsWrap = document.createElement("div");
+                    optsWrap.className = "space-y-2";
+
+                    (q.options || []).forEach((opt, optIdx) => {
+                        let btnStyle = "bg-surface-950/95 border-white/15 text-zinc-100 hover:border-indigo-400 hover:bg-indigo-500/10";
+                        let badgeStyle = "bg-white/10 text-zinc-200";
+
+                        if (answered) {
+                            if (optIdx === q.correctIndex) {
+                                btnStyle = "bg-emerald-500/20 border-emerald-400/60 text-emerald-100";
+                                badgeStyle = "bg-emerald-400 text-zinc-950";
+                            } else if (optIdx === q.userSelected) {
+                                btnStyle = "bg-rose-500/20 border-rose-400/60 text-rose-100";
+                                badgeStyle = "bg-rose-500 text-white";
+                            } else {
+                                btnStyle = "bg-surface-950/50 border-white/5 text-zinc-400 opacity-75";
+                            }
+                        }
+
+                        const btn = document.createElement("button");
+                        btn.type = "button";
+                        btn.disabled = answered;
+                        btn.className = `w-full text-left p-3.5 rounded-2xl border ${btnStyle} flex items-center gap-3 text-xs sm:text-sm transition-all ${answered ? "cursor-default" : "cursor-pointer"}`;
+                        btn.innerHTML = `
+                            <span class="w-6 h-6 rounded-lg ${badgeStyle} text-xs font-bold flex items-center justify-center shrink-0">${letters[optIdx] || optIdx + 1}</span>
+                            <span class="leading-snug">${SecurityUtils.escapeHtml(opt)}</span>
+                        `;
+                        btn.addEventListener("click", () => {
+                            if (q.userSelected !== null) return;
+                            q.userSelected = optIdx;
+                            this.renderQuiz();
+                            this.announce(optIdx === q.correctIndex ? "Correct answer!" : "Incorrect. Check explanation below.");
+                        });
+                        optsWrap.appendChild(btn);
+                    });
+
+                    card.appendChild(optsWrap);
+
+                    if (answered) {
+                        const isRight = q.userSelected === q.correctIndex;
+                        const expBox = document.createElement("div");
+                        expBox.className = `mt-3 p-4 rounded-2xl ${isRight ? "bg-emerald-500/15 border border-emerald-400/30 text-emerald-100" : "bg-indigo-500/15 border border-indigo-400/30 text-indigo-100"} text-xs leading-relaxed space-y-2.5`;
+                        expBox.innerHTML = `
+                            <div>
+                                <span class="font-bold uppercase tracking-wider block mb-1 ${isRight ? "text-emerald-200" : "text-indigo-200"}">
+                                    ${isRight ? "Correct!" : "Explanation:"}
+                                </span>
+                                <span>${SecurityUtils.escapeHtml(q.explanation)}</span>
+                            </div>
+                        `;
+
+                        const breakdownBtn = document.createElement("button");
+                        breakdownBtn.type = "button";
+                        breakdownBtn.className = "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 text-white font-semibold text-xs border border-white/15 transition-colors cursor-pointer";
+                        breakdownBtn.innerHTML = `<i data-lucide="scissors" class="w-3.5 h-3.5 text-indigo-200" aria-hidden="true"></i><span>Break It Down Smaller</span>`;
+                        breakdownBtn.addEventListener("click", () => {
+                            const correctText = q.options[q.correctIndex] || "";
+                            const prompt = `Break this quiz concept down into 3 tiny steps with a simple real-life example:\nQuestion: "${q.question}"\nCorrect Answer: "${correctText}"`;
+                            this.switchStudyTab("chat");
+                            document.getElementById("chat-input-box").value = prompt;
+                            this.submitChatMessage();
+                        });
+
+                        expBox.appendChild(breakdownBtn);
+                        card.appendChild(expBox);
+                    }
+
+                    container.appendChild(card);
+                });
+
+                const answeredCount = quiz.filter((q) => q.userSelected !== null).length;
+                const scoreBanner = document.getElementById("quiz-score-banner");
+                if (quiz.length > 0 && answeredCount === quiz.length) {
+                    const correctCount = quiz.filter((q) => q.userSelected === q.correctIndex).length;
+                    document.getElementById("quiz-score-fraction").textContent = `${correctCount}/${quiz.length}`;
+                    document.getElementById("quiz-score-title").textContent =
+                        correctCount === quiz.length ? "Perfect Score! You mastered this video." : `You scored ${correctCount} out of ${quiz.length}`;
+                    scoreBanner.classList.remove("hidden");
+                } else {
+                    scoreBanner.classList.add("hidden");
+                }
+
+                if (window.lucide) window.lucide.createIcons();
+            },
+
+            initChat() {
+                const feed = document.getElementById("chat-messages-feed");
+                feed.textContent = "";
+                this.state.chatHistory = [];
+                this.appendChatBubble(
+                    "model",
+                    `Hi! I've studied **${this.state.videoTitle}**. Ask me anything about the video, or request a simpler explanation in **${Config.SIMPLIFY_LEVELS[this.state.simplifyLevel].shortName}** mode.`,
+                    false
+                );
+            },
+
+            appendChatBubble(role, text, allowBreakdown = true) {
+                const feed = document.getElementById("chat-messages-feed");
+                const row = document.createElement("div");
+
+                if (role === "user") {
+                    row.className = "flex items-start justify-end gap-3";
+                    const bubble = document.createElement("div");
+                    bubble.className = "rounded-2xl rounded-tr-sm bg-indigo-600 text-white px-4 py-3 text-xs sm:text-sm max-w-[85%] leading-relaxed shadow-md whitespace-pre-wrap";
+                    bubble.textContent = text;
+                    row.appendChild(bubble);
+                } else {
+                    row.className = "flex items-start gap-3";
+                    row.innerHTML = `
+                        <div class="w-8 h-8 rounded-xl bg-indigo-500/20 text-indigo-200 flex items-center justify-center shrink-0 mt-0.5" aria-hidden="true">
+                            <i data-lucide="bot" class="w-4 h-4"></i>
+                        </div>
+                    `;
+                    const bubble = document.createElement("div");
+                    bubble.className = "rounded-2xl rounded-tl-sm bg-surface-950/95 border border-white/10 px-4 py-3.5 text-xs sm:text-sm text-zinc-100 max-w-[88%] space-y-2.5 shadow-sm";
+
+                    const proseDiv = document.createElement("div");
+                    proseDiv.className = "study-prose";
+                    SecurityUtils.renderSafeMarkdownToElement(text, proseDiv);
+                    bubble.appendChild(proseDiv);
+
+                    if (allowBreakdown) {
+                        const footer = document.createElement("div");
+                        footer.className = "pt-2 border-t border-white/10 flex justify-end";
+                        const btn = document.createElement("button");
+                        btn.type = "button";
+                        btn.className = "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/10 hover:bg-indigo-500/25 text-indigo-200 font-semibold text-xs border border-white/10 transition-colors cursor-pointer";
+                        btn.innerHTML = `<i data-lucide="scissors" class="w-3 h-3" aria-hidden="true"></i><span>Break It Down Smaller</span>`;
+                        btn.addEventListener("click", () => {
+                            document.getElementById("chat-input-box").value = `Break that down even smaller into 3 tiny steps with an everyday example:\n"${text.slice(0, 450)}"`;
+                            this.submitChatMessage();
+                        });
+                        footer.appendChild(btn);
+                        bubble.appendChild(footer);
+                    }
+
+                    row.appendChild(bubble);
+                }
+
+                feed.appendChild(row);
+                if (window.lucide) window.lucide.createIcons({ nodes: [row] });
+                feed.scrollTop = feed.scrollHeight;
+            },
+
+            async submitChatMessage() {
+                const input = document.getElementById("chat-input-box");
+                const sendBtn = document.getElementById("chat-send-btn");
+                const question = SecurityUtils.sanitizeTextInput(input.value, 1000);
+                if (!question) return;
+
+                input.value = "";
+                this.appendChatBubble("user", question, false);
+                this.state.chatHistory.push({ role: "user", text: question });
+
+                const feed = document.getElementById("chat-messages-feed");
+                const typing = document.createElement("div");
+                typing.className = "flex items-start gap-3";
+                typing.innerHTML = `
+                    <div class="w-8 h-8 rounded-xl bg-indigo-500/20 text-indigo-200 flex items-center justify-center shrink-0" aria-hidden="true">
+                        <i data-lucide="bot" class="w-4 h-4"></i>
+                    </div>
+                    <div class="rounded-2xl rounded-tl-sm bg-surface-950/95 border border-white/10 px-4 py-3 text-xs text-zinc-300 flex items-center gap-2">
+                        <i data-lucide="loader-2" class="w-3.5 h-3.5 animate-spin text-indigo-300" aria-hidden="true"></i>
+                        <span>Thinking...</span>
+                    </div>
+                `;
+                feed.appendChild(typing);
+                feed.scrollTop = feed.scrollHeight;
+                if (window.lucide) window.lucide.createIcons({ nodes: [typing] });
+                sendBtn.disabled = true;
+
+                try {
+                    const reply = await GeminiService.askVideoQuestion({
+                        title: this.state.videoTitle,
+                        sourceText: this.state.sourceText,
+                        level: this.state.simplifyLevel,
+                        chatHistory: this.state.chatHistory
+                    });
+                    typing.remove();
+                    this.state.chatHistory.push({ role: "model", text: reply });
+                    this.appendChatBubble("model", reply, true);
+                } catch (err) {
+                    typing.remove();
+                    this.appendChatBubble("model", `Unable to respond right now (${err.message}). Please check your API key or try again.`, false);
+                } finally {
+                    sendBtn.disabled = false;
+                }
+            },
+
+            switchStudyTab(tabKey) {
+                const tabs = ["notes", "takeaways", "flashcards", "quiz", "chat"];
+                tabs.forEach((key) => {
+                    const btn = document.getElementById(`nav-tab-${key}`);
+                    const panel = document.getElementById(`panel-${key}`);
+                    const active = key === tabKey;
+                    if (btn) {
+                        btn.setAttribute("aria-selected", String(active));
+                        btn.tabIndex = active ? 0 : -1;
+                        btn.className = active
+                            ? "study-nav-btn flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-indigo-600 text-white shadow-sm whitespace-nowrap transition-all cursor-pointer"
+                            : "study-nav-btn flex items-center gap-2 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-medium text-zinc-300 hover:text-white hover:bg-white/5 whitespace-nowrap transition-all cursor-pointer";
+                    }
+                    if (panel) {
+                        panel.classList.toggle("hidden", !active);
+                    }
+                });
+            },
+
+            openModal(modalId) {
+                const modal = document.getElementById(modalId);
+                if (!modal) return;
+                modal.classList.remove("hidden");
+                const focusTarget = modal.querySelector("input, button");
+                if (focusTarget) focusTarget.focus();
+            },
+
+            closeModal(modalId) {
+                const modal = document.getElementById(modalId);
+                if (modal) modal.classList.add("hidden");
+            },
+
+            executeAndShowTests() {
+                this.openModal("test-runner-modal");
+                const results = TestRunner.runAll();
+                const passedCount = results.filter((r) => r.passed).length;
+
+                document.getElementById("test-summary-text").textContent =
+                    `Verification Complete: ${passedCount}/${results.length} Automated Checks Passed`;
+
+                const list = document.getElementById("test-results-list");
+                list.textContent = "";
+                results.forEach((item) => {
+                    const row = document.createElement("div");
+                    row.className = `rounded-2xl p-3.5 border ${item.passed ? "bg-emerald-500/10 border-emerald-400/30" : "bg-rose-500/10 border-rose-400/30"} flex items-start justify-between gap-3`;
+                    row.innerHTML = `
+                        <div class="space-y-1">
+                            <div class="flex items-center gap-2">
+                                <span class="text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-white/10 text-zinc-200">${SecurityUtils.escapeHtml(item.category)}</span>
+                                <span class="font-bold text-xs sm:text-sm text-white">${SecurityUtils.escapeHtml(item.name)}</span>
+                            </div>
+                            <p class="text-xs text-zinc-300">${SecurityUtils.escapeHtml(item.detail)}</p>
+                        </div>
+                        <span class="px-2.5 py-1 rounded-full text-xs font-bold shrink-0 ${item.passed ? "bg-emerald-400 text-zinc-950" : "bg-rose-500 text-white"}">
+                            ${item.passed ? "PASS" : "FAIL"}
+                        </span>
+                    `;
+                    list.appendChild(row);
+                });
+            },
+
+            bindEvents() {
+                // Brand & Reset
+                document.getElementById("brand-home-btn").addEventListener("click", () => {
+                    document.getElementById("youtube-player-iframe").src = "";
+                    this.setView("landing");
+                });
+                document.getElementById("header-reset-btn").addEventListener("click", () => {
+                    document.getElementById("youtube-player-iframe").src = "";
+                    this.setView("landing");
+                });
+
+                // Simplify Depth Buttons & Cards
+                document.querySelectorAll("[data-level-btn], [data-level-card]").forEach((el) => {
+                    el.addEventListener("click", () => {
+                        const lvl = el.getAttribute("data-level-btn") || el.getAttribute("data-level-card");
+                        this.setSimplifyLevel(lvl);
+                    });
+                });
+
+                // Input Mode Tabs
+                document.getElementById("mode-tab-youtube").addEventListener("click", () => this.switchInputMode("youtube"));
+                document.getElementById("mode-tab-manual").addEventListener("click", () => this.switchInputMode("manual"));
+
+                // URL Input & Paste
+                const urlInput = document.getElementById("youtube-url-input");
+                urlInput.addEventListener("input", (e) => this.handleUrlInput(e.target.value));
+                document.getElementById("paste-url-btn").addEventListener("click", async () => {
+                    try {
+                        if (navigator.clipboard?.readText) {
+                            const txt = await navigator.clipboard.readText();
+                            urlInput.value = txt;
+                            this.handleUrlInput(txt);
+                        } else {
+                            this.showToast("Press Ctrl+V / Cmd+V to paste your URL.", "info");
+                        }
+                    } catch {
+                        this.showToast("Press Ctrl+V / Cmd+V to paste your URL.", "info");
+                    }
+                });
+
+                // Manual Char Counter
+                document.getElementById("manual-transcript-input").addEventListener("input", (e) => {
+                    document.getElementById("manual-char-count").textContent = `${e.target.value.length.toLocaleString()} / 35,000 characters`;
+                });
+
+                // Fallback Actions
+                document.getElementById("fallback-manual-btn").addEventListener("click", () => this.switchInputMode("manual"));
+                document.getElementById("fallback-title-btn").addEventListener("click", async () => {
+                    if (!this.state.videoId) return;
+                    const title = this.state.videoTitle || `YouTube Video (${this.state.videoId})`;
+                    this.state.videoTitle = title;
+                    this.state.sourceText = `Topic: ${title}. Provide a thorough educational explanation of the core concepts, mechanisms, terminology, and practical examples taught in a lecture on this subject.`;
+                    this.state.isTitleFallback = true;
+                    document.getElementById("caption-fallback-banner").classList.add("hidden");
+                    await this.generateAndRenderStudyKit();
+                });
+
+                // Primary Generate & Sample Lecture
+                document.getElementById("generate-kit-btn").addEventListener("click", () => this.startGenerationFlow());
+                document.getElementById("sample-lecture-btn").addEventListener("click", async () => {
+                    this.state.videoId = Config.SAMPLE_LECTURE.videoId;
+                    this.state.videoTitle = Config.SAMPLE_LECTURE.title;
+                    this.state.sourceText = Config.SAMPLE_LECTURE.transcript;
+                    this.state.isTitleFallback = false;
+                    urlInput.value = `https://www.youtube.com/watch?v=${Config.SAMPLE_LECTURE.videoId}`;
+                    document.getElementById("caption-fallback-banner").classList.add("hidden");
+                    await this.generateAndRenderStudyKit();
+                });
+
+                // Cancel Loading
+                document.getElementById("cancel-generation-btn").addEventListener("click", () => {
+                    if (this.state.activeAbortController) {
+                        this.state.activeAbortController.abort();
+                    }
+                });
+
+                // Lazy Video Facade Play
+                document.getElementById("load-iframe-btn").addEventListener("click", () => {
+                    if (!this.state.videoId) return;
+                    const iframe = document.getElementById("youtube-player-iframe");
+                    iframe.src = `https://www.youtube-nocookie.com/embed/${this.state.videoId}?autoplay=1&rel=0`;
+                    iframe.classList.remove("hidden");
+                    document.getElementById("video-lazy-facade").classList.add("hidden");
+                });
+
+                // Transcript Drawer Toggle
+                document.getElementById("toggle-transcript-btn").addEventListener("click", (e) => {
+                    const body = document.getElementById("transcript-drawer-body");
+                    const expanded = body.classList.contains("hidden");
+                    body.classList.toggle("hidden", !expanded);
+                    e.currentTarget.setAttribute("aria-expanded", String(expanded));
+                    document.getElementById("transcript-chevron").style.transform = expanded ? "rotate(180deg)" : "rotate(0deg)";
+                });
+
+                // Workspace Study Tabs (Click + Left/Right Arrow Keyboard Navigation)
+                const tabKeys = ["notes", "takeaways", "flashcards", "quiz", "chat"];
+                tabKeys.forEach((key, idx) => {
+                    const btn = document.getElementById(`nav-tab-${key}`);
+                    btn.addEventListener("click", () => this.switchStudyTab(key));
+                    btn.addEventListener("keydown", (e) => {
+                        if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+                            e.preventDefault();
+                            const nextIdx = e.key === "ArrowRight"
+                                ? (idx + 1) % tabKeys.length
+                                : (idx - 1 + tabKeys.length) % tabKeys.length;
+                            const nextKey = tabKeys[nextIdx];
+                            this.switchStudyTab(nextKey);
+                            document.getElementById(`nav-tab-${nextKey}`).focus();
+                        }
+                    });
+                });
+
+                // Notes Copy & Download
+                document.getElementById("copy-notes-btn").addEventListener("click", () => {
+                    const content = `# ${this.state.videoTitle}\n\n${this.state.studyKit.notesMarkdown}`;
+                    const ta = document.createElement("textarea");
+                    ta.value = content;
+                    ta.style.position = "fixed";
+                    ta.style.opacity = "0";
+                    document.body.appendChild(ta);
+                    ta.select();
+                    try {
+                        document.execCommand("copy");
+                        this.showToast("Structured notes copied!", "success");
+                    } catch {
+                        this.showToast("Could not copy notes.", "error");
+                    }
+                    document.body.removeChild(ta);
+                });
+
+                document.getElementById("download-notes-btn").addEventListener("click", () => {
+                    const content = `# ${this.state.videoTitle}\n\n> **Executive Summary:** ${this.state.studyKit.bigPicture}\n\n${this.state.studyKit.notesMarkdown}`;
+                    const blob = new Blob([content], { type: "text/markdown;charset=utf-8" });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement("a");
+                    const slug = (this.state.videoTitle || "tubemind-notes").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+                    a.href = url;
+                    a.download = `${slug || "study-notes"}.md`;
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                    URL.revokeObjectURL(url);
+                    this.showToast("Downloaded .md study notes!", "success");
+                });
+
+                // Flashcards Controls
+                const cardStage = document.getElementById("flashcard-3d-inner");
+                cardStage.addEventListener("click", () => this.flipFlashcard());
+                cardStage.addEventListener("keydown", (e) => {
+                    if (e.key === " " || e.key === "Enter") {
+                        e.preventDefault();
+                        this.flipFlashcard();
+                    } else if (e.key === "ArrowRight") {
+                        e.preventDefault();
+                        this.stepFlashcard(1);
+                    } else if (e.key === "ArrowLeft") {
+                        e.preventDefault();
+                        this.stepFlashcard(-1);
+                    }
+                });
+
+                document.getElementById("fc-prev-btn").addEventListener("click", () => this.stepFlashcard(-1));
+                document.getElementById("fc-next-btn").addEventListener("click", () => this.stepFlashcard(1));
+                document.getElementById("fc-mastered-btn").addEventListener("click", () => {
+                    const deck = this.getActiveDeck();
+                    if (deck[this.state.flashcardsUI.index]) {
+                        deck[this.state.flashcardsUI.index].mastered = true;
+                        this.showToast("Card marked as Mastered!", "success");
+                        this.stepFlashcard(1);
+                    }
+                });
+                document.getElementById("fc-review-again-btn").addEventListener("click", () => {
+                    const deck = this.getActiveDeck();
+                    if (deck[this.state.flashcardsUI.index]) {
+                        deck[this.state.flashcardsUI.index].mastered = false;
+                        this.stepFlashcard(1);
+                    }
+                });
+                document.getElementById("btn-shuffle-cards").addEventListener("click", () => {
+                    const arr = this.state.studyKit.flashcards;
+                    for (let i = arr.length - 1; i > 0; i--) {
+                        const j = Math.floor(Math.random() * (i + 1));
+                        [arr[i], arr[j]] = [arr[j], arr[i]];
+                    }
+                    this.state.flashcardsUI.index = 0;
+                    this.state.flashcardsUI.isFlipped = false;
+                    this.renderFlashcard();
+                    this.showToast("Flashcards shuffled!", "info");
+                });
+                document.getElementById("btn-filter-unmastered").addEventListener("click", (e) => {
+                    const unmastered = (this.state.studyKit.flashcards || []).filter((c) => !c.mastered);
+                    if (!this.state.flashcardsUI.onlyUnmastered && unmastered.length === 0) {
+                        this.showToast("All flashcards are already mastered!", "success");
+                        return;
+                    }
+                    this.state.flashcardsUI.onlyUnmastered = !this.state.flashcardsUI.onlyUnmastered;
+                    this.state.flashcardsUI.index = 0;
+                    this.state.flashcardsUI.isFlipped = false;
+                    e.currentTarget.setAttribute("aria-pressed", String(this.state.flashcardsUI.onlyUnmastered));
+                    e.currentTarget.className = this.state.flashcardsUI.onlyUnmastered
+                        ? "px-3 py-1.5 rounded-xl text-xs font-semibold bg-indigo-600 text-white transition-colors cursor-pointer"
+                        : "px-3 py-1.5 rounded-xl text-xs font-semibold bg-white/10 hover:bg-white/15 text-zinc-200 border border-white/10 transition-colors cursor-pointer";
+                    this.renderFlashcard();
+                });
+
+                // Quiz Controls
+                document.getElementById("btn-reset-quiz").addEventListener("click", () => {
+                    (this.state.studyKit.quiz || []).forEach((q) => (q.userSelected = null));
+                    this.renderQuiz();
+                    this.showToast("Quiz answers cleared.", "info");
+                });
+
+                const handleFreshQuiz = async () => {
+                    const btn = document.getElementById("btn-new-quiz");
+                    btn.disabled = true;
+                    try {
+                        const questions = await GeminiService.generateFreshQuiz({
+                            title: this.state.videoTitle,
+                            sourceText: this.state.sourceText,
+                            level: this.state.simplifyLevel
+                        });
+                        if (questions.length) {
+                            this.state.studyKit.quiz = questions.map((q) => ({ ...q, userSelected: null }));
+                            this.renderQuiz();
+                            this.showToast("Generated 5 fresh quiz questions!", "success");
+                        }
+                    } catch (err) {
+                        this.showToast(`Could not generate new questions: ${err.message}`, "error");
+                    } finally {
+                        btn.disabled = false;
+                    }
+                };
+                document.getElementById("btn-new-quiz").addEventListener("click", handleFreshQuiz);
+                document.getElementById("btn-fresh-quiz-banner").addEventListener("click", handleFreshQuiz);
+
+                // Chat Controls
+                document.getElementById("chat-form").addEventListener("submit", (e) => {
+                    e.preventDefault();
+                    this.submitChatMessage();
+                });
+                document.getElementById("clear-chat-btn").addEventListener("click", () => {
+                    this.initChat();
+                    this.showToast("Chat cleared.", "info");
+                });
+                document.querySelectorAll("[data-starter-prompt]").forEach((chip) => {
+                    chip.addEventListener("click", () => {
+                        document.getElementById("chat-input-box").value = chip.getAttribute("data-starter-prompt");
+                        this.submitChatMessage();
+                    });
+                });
+
+                // API Key Modal
+                const openKeyModal = () => {
+                    document.getElementById("gemini-key-input").value = SecurityUtils.getApiKey();
+                    this.openModal("api-key-modal");
+                };
+                document.getElementById("open-key-modal-btn").addEventListener("click", openKeyModal);
+                document.getElementById("footer-key-btn").addEventListener("click", openKeyModal);
+                document.getElementById("save-api-key-btn").addEventListener("click", () => {
+                    const val = document.getElementById("gemini-key-input").value;
+                    SecurityUtils.setApiKey(val);
+                    this.syncApiKeyStatus();
+                    this.closeModal("api-key-modal");
+                    this.showToast("API key saved in sessionStorage.", "success");
+                });
+                document.getElementById("clear-api-key-btn").addEventListener("click", () => {
+                    SecurityUtils.setApiKey("");
+                    document.getElementById("gemini-key-input").value = "";
+                    this.syncApiKeyStatus();
+                    this.showToast("Saved API key cleared.", "info");
+                });
+
+                // Verification Test Suite Modal
+                document.getElementById("open-tests-btn").addEventListener("click", () => this.executeAndShowTests());
+                document.getElementById("footer-tests-btn").addEventListener("click", () => this.executeAndShowTests());
+                document.getElementById("rerun-tests-btn").addEventListener("click", () => this.executeAndShowTests());
+
+                // Design Tokens & Auto-Layout Grid Inspector
+                const openTokensModal = () => this.openModal("design-tokens-modal");
+                document.getElementById("open-tokens-btn").addEventListener("click", openTokensModal);
+                document.getElementById("footer-tokens-btn").addEventListener("click", openTokensModal);
+                document.getElementById("toggle-grid-overlay-btn").addEventListener("click", (e) => {
+                    const enabled = document.body.classList.toggle("show-design-grid");
+                    e.currentTarget.setAttribute("aria-pressed", String(enabled));
+                    e.currentTarget.textContent = enabled ? "Disable Grid Overlay" : "Enable Grid Overlay";
+                    this.showToast(enabled ? "8px / 96px auto-layout grid enabled." : "Auto-layout grid hidden.", "info");
+                });
+
+                // Close Modals via Buttons or Escape Key
+                document.querySelectorAll("[data-close-modal]").forEach((btn) => {
+                    btn.addEventListener("click", () => this.closeModal(btn.getAttribute("data-close-modal")));
+                });
+                document.addEventListener("keydown", (e) => {
+                    if (e.key === "Escape") {
+                        this.closeModal("api-key-modal");
+                        this.closeModal("test-runner-modal");
+                        this.closeModal("design-tokens-modal");
+                    }
+                });
+            }
+        };
+
+        document.addEventListener("DOMContentLoaded", () => AppController.init());
+    </script>
+</body>
+</html>
